@@ -1,0 +1,34 @@
+/* Assemble dist/index.html : CSS, JS, exercices (et three.js si présent) dans un seul fichier. */
+var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+function rd(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
+var order = ['js/engine/engine.js', 'js/game/state.js', 'js/game/controller.js', 'js/learn/solver.js', 'js/coach/analyze.js', 'js/coach/explain.js',
+  'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voice.js', 'js/ui/view2d.js'];
+var with3d = fs.existsSync(path.join(root, 'js/ui/view3d.js')) && process.argv.indexOf('--no3d') < 0;
+if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/view3d.js');
+order.push('js/ui/fx.js', 'js/ui/app.js');
+/* Images d'ambiance : cherche assets/accueil.* (ou accueil.* à la racine du dépôt), réduit en JPEG si possible, sinon garde l'original. */
+var cp = require('child_process'), os = require('os');
+/* Modifications envoyées sous forme de patch (patch.diff) : appliquées une seule fois sur les sources de base. */
+if (fs.existsSync(path.join(root, 'patch.diff')) && !fs.existsSync(path.join(root, '.patched'))) {
+  cp.execSync('patch -p1 -N -s < patch.diff', { cwd: root, stdio: 'inherit' });
+  fs.writeFileSync(path.join(root, '.patched'), '1');
+}
+function art(name) {
+  var dirs = [path.join(root, 'assets'), path.join(root, '..')], exts = ['png', 'jpg', 'jpeg', 'webp'], src = null;
+  dirs.forEach(function (d) { exts.forEach(function (e) { var f = path.join(d, name + '.' + e); if (!src && fs.existsSync(f)) src = f; }); });
+  if (!src) return null;
+  var out = path.join(os.tmpdir(), 'em-' + name + '.jpg'), made = false;
+  try { fs.unlinkSync(out); } catch (e) {}
+  var tries = [['ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vf', 'scale=900:-2', '-q:v', '4', out]], ['convert', [src, '-resize', '900x', '-quality', '80', out]]];
+  tries.forEach(function (t) { if (made) return; try { cp.execFileSync(t[0], t[1], { stdio: 'ignore' }); made = fs.existsSync(out) && fs.statSync(out).size > 1000; } catch (e) {} });
+  var buf = fs.readFileSync(made ? out : src), mime = made ? 'image/jpeg' : (/\.png$/i.test(src) ? 'image/png' : /\.webp$/i.test(src) ? 'image/webp' : 'image/jpeg');
+  console.log('image', name, (buf.length / 1024).toFixed(0) + ' Ko', made ? '(réduite)' : '(originale)');
+  return 'data:' + mime + ';base64,' + buf.toString('base64');
+}
+var ART = {}; var a1 = art('accueil'); if (a1) ART.accueil = a1;
+var puz = JSON.stringify(JSON.parse(rd('js/learn/puzzles.json')));
+var js = 'window.Club=window.Club||{};window.PUZZLES=' + puz + ';window.ART=' + JSON.stringify(ART) + ';\n' + order.map(function (f) { return '/* ' + f + ' */\n' + rd(f).replace(/<\/script/g, '<\\/script'); }).join('\n;\n');
+var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Josmar Club de l\'Échec Mortel</title>\n<style>' + rd('css/style.css') + '\n' + rd('css/ui.css') + '</style></head><body><div id="app"></div>\n<script>' + js + '</script></body></html>';
+fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+fs.writeFileSync(path.join(root, 'dist/index.html'), html);
+console.log('dist/index.html', (html.length / 1024).toFixed(0) + ' Ko', with3d ? '(avec 3D)' : '(sans 3D)');
