@@ -16,6 +16,7 @@ if (fs.existsSync(path.join(root, 'patch.diff')) && !fs.existsSync(path.join(roo
 function art(name) {
   var dirs = [path.join(root, 'assets'), path.join(root, '..')], exts = ['png', 'jpg', 'jpeg', 'webp'], src = null;
   dirs.forEach(function (d) { exts.forEach(function (e) { var f = path.join(d, name + '.' + e); if (!src && fs.existsSync(f)) src = f; }); });
+  if (!src && name === 'accueil') { try { var up = path.join(root, '..'); var l = fs.readdirSync(up).filter(function (f) { return /\.(png|jpe?g|webp)$/i.test(f); }).sort(); if (l.length) src = path.join(up, l[0]); } catch (e) {} }
   if (!src) return null;
   var out = path.join(os.tmpdir(), 'em-' + name + '.jpg'), made = false;
   try { fs.unlinkSync(out); } catch (e) {}
