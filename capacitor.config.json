@@ -1,0 +1,6 @@
+{
+  "appId": "com.josmar.clubechec",
+  "appName": "Club Échec Mortel",
+  "webDir": "www",
+  "android": { "backgroundColor": "#09060d" }
+}
