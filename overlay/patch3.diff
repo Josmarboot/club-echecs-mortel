@@ -1,0 +1,70 @@
+diff
+--- cur/js/audio/music.js
++++ now/js/audio/music.js
+@@ -44,12 +44,30 @@
+     n.buffer = b; var f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000; var e = ctx.createGain(); e.gain.value = g;
+     n.connect(f); f.connect(e); e.connect(bus); n.start(t);
+   }
++  /* --- couleurs d'épouvante --- */
++  function heartbeat(t, g) { drum(t, g); drum(t + 0.2, g * 0.7); }
++  function bell(n, t, g) {
++    [1, 2.76, 5.4, 8.93].forEach(function (k, i) {
++      var o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz(n) * k;
++      e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g / (i + 1), t + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + 4.5 - i * 0.8);
++      o.connect(e); e.connect(bus); e.connect(delay); o.start(t); o.stop(t + 4.6);
++    });
++  }
++  function whisper(t, dur, g) {
++    var n = ctx.createBufferSource(), len = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0), i;
++    for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
++    n.buffer = b; var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1800, t); f.frequency.linearRampToValueAtTime(3200, t + dur); f.Q.value = 6;
++    var e = ctx.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g, t + dur * 0.5); e.gain.linearRampToValueAtTime(0.0001, t + dur);
++    n.connect(f); f.connect(e); e.connect(bus); e.connect(delay); n.start(t);
++  }
+   var TRACKS = {
+     etude: { bpm: 58, bar: function (t, i, spb) {
+       var P = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], c = P[i % 4], j;
+       pad(c.map(function (n) { return n - 12; }), t, spb * 4.2, 0.05);
+       for (j = 0; j < 8; j++) if (Math.random() < 0.72) pluck(c[j % 3] + (j % 4 === 3 ? 24 : 12), t + j * spb / 2, 0.07, true);
+       if (i % 2 === 0) bass(c[0] - 24, t, spb * 3.5, 0.12);
++      if (i % 4 === 1) whisper(t + spb, spb * 2.5, 0.03);
++      if (i % 3 === 2) bell(c[0] + 19, t + Math.random() * spb * 2, 0.04);
+     } },
+     duel: { bpm: 84, bar: function (t, i, spb) {
+       var P = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]], c = P[i % 4], j, pent = [62, 65, 67, 69, 72, 74];
+@@ -57,6 +75,10 @@
+       for (j = 0; j < 8; j++) bass(c[0] - 24, t + j * spb / 2, spb * 0.4, j % 2 ? 0.07 : 0.13);
+       drum(t, 0.5); drum(t + 2 * spb, 0.4); if (i % 2) drum(t + 3.5 * spb, 0.25);
+       for (j = 0; j < 8; j++) tick(t + j * spb / 2, 0.04);
++      pad([c[0] - 12 + 6, c[0] - 24 + 1], t, spb * 4.2, 0.03);     // triton et seconde mineure : malaise
++      heartbeat(t + spb, 0.3); heartbeat(t + 3 * spb, 0.26);
++      if (i % 4 === 3) whisper(t + spb, spb * 2.5, 0.05);
++      if (i % 3 === 0) bell(c[0] + 18, t + Math.random() * spb, 0.05);
+       if (i % 2 === 1) for (j = 0; j < 3; j++) if (Math.random() < 0.8) pluck(pick(pent), t + (j * 1.25 + 0.5) * spb, 0.09, true);
+     } }
+   };
+diff
+--- cur/js/learn/curriculum.js
++++ now/js/learn/curriculum.js
+@@ -4,8 +4,8 @@
+   var LEVELS = [
+     { n: 1, name: 'Apprenti', blurb: 'Mat en 1, menaces, pièces à prendre' },
+     { n: 2, name: 'Sorcier', blurb: 'Fourchettes, clouages, mat du couloir' },
+-    { n: 3, name: 'Mage', blurb: 'Mat en 2, gagner du matériel, finales' },
+-    { n: 4, name: 'Archimage', blurb: 'Mat en 3, sacrifices, ouverture' }
++    { n: 3, name: 'Mage', blurb: 'Mat en 2, enfilade, échec double, finales' },
++    { n: 4, name: 'Archimage', blurb: 'Mat en 3, découverte, défenseur, sacrifices' }
+   ];
+   var THEMES = [
+     { id: 'mat1', level: 1, title: 'Mat en 1 coup', text: 'Un mat, c\'est quand le roi est attaqué et ne peut plus s\'échapper. Cherche le coup qui attaque le roi et bloque toutes ses cases de fuite.' },
+@@ -22,6 +22,10 @@
+     { id: 'finales', level: 3, title: 'Les finales de base', text: 'En finale, il reste peu de pièces. Avec une dame ou une tour et ton roi contre un roi seul, le mat est toujours possible : pousse le roi vers le bord.' },
+     { id: 'mat3', level: 4, title: 'Mat en 3 coups', text: 'Un mat en 3 coups se prépare avec des échecs qui forcent chaque réponse. Ici, toutes les solutions n\'utilisent que des échecs.' },
+     { id: 'etouffe', level: 3, title: 'Le mat étouffé', text: 'Le roi est entouré de ses propres pièces : il n\'a plus aucune case. Un cavalier lui donne échec et personne ne peut le prendre : c\'est mat. Le cavalier est la seule pièce qui peut « sauter » par-dessus ce mur.' },
++    { id: 'enfilade', level: 3, title: 'L\'enfilade mortelle', text: 'Tu attaques une grosse pièce (dame, tour, roi). Elle doit s\'écarter, et tu prends la pièce qui était cachée juste derrière elle. C\'est le contraire du clouage.' },
++    { id: 'echecdouble', level: 3, title: 'L\'échec double', text: 'Deux pièces donnent échec en même temps. Impossible de bloquer ou de capturer les deux : le roi DOIT bouger. C\'est l\'une des armes les plus mortelles.' },
++    { id: 'decouverte', level: 4, title: 'L\'attaque à la découverte', text: 'Une de tes pièces bouge et ouvre la ligne d\'une autre pièce cachée derrière. Deux menaces d\'un seul coup : l\'adversaire ne peut pas tout parer.' },
++    { id: 'defenseur', level: 4, title: 'Éliminer le défenseur', text: 'Une pièce adverse est protégée par une autre. Prends le défenseur ou chasse-le : la cible n\'est plus protégée et tombe au coup suivant.' },
+     { id: 'sacrifice', level: 4, title: 'Le sacrifice', text: 'Un sacrifice : tu donnes une pièce pour obtenir un avantage plus grand ensuite. Ça fait peur, mais le calcul montre que ça marche.' },
+     { id: 'ouverture', level: 4, title: 'Principes d\'ouverture', text: 'Au début de la partie : prends le centre avec un pion, sors tes cavaliers et tes fous, puis fais le roque.' }
+   ];
