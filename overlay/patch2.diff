@@ -1,0 +1,156 @@
+diff
+--- st1/js/ui/pieces3d.js
++++ cur/js/ui/pieces3d.js
+@@ -13,7 +13,7 @@
+   var geo = {}, mats = {};
+   function G(k, f) { return geo[k] || (geo[k] = f()); }
+   function lathe(k) { return G('L' + k, function () { return new T.LatheGeometry(PROF[k].map(function (p) { return new T.Vector2(p[0], p[1]); }), 32); }); }
+-  function ring(r, t) { return G('ring' + r + t, function () { var g = new T.TorusGeometry(r, t, 8, 32); g.rotateX(Math.PI / 2); return g; }); }
++  function ring(r, t) { return G('ring' + r + t, function () { var g = new T.TorusGeometry(r, t * 1.35, 8, 40); g.rotateX(Math.PI / 2); return g; }); }
+   function knightHead() {
+     return G('NH', function () {
+       var s = new T.Shape();
+@@ -30,38 +30,45 @@
+     if (!mats[k]) {
+       var P = T.MeshPhysicalMaterial || T.MeshStandardMaterial;
+       mats[k] = new P(white
+-        ? { color: 0xece3d0, roughness: .28, metalness: .05, clearcoat: .7, clearcoatRoughness: .25, emissive: 0x2a2410, emissiveIntensity: .25 }
+-        : { color: 0x6a34a8, roughness: .22, metalness: .15, clearcoat: .9, clearcoatRoughness: .15, emissive: 0x2d0f55, emissiveIntensity: .55 });
++        ? { color: 0xf3e9d2, roughness: .2, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, emissive: 0x3a3018, emissiveIntensity: .3, envMapIntensity: .5 }
++        : { color: 0x2e1355, roughness: .18, metalness: .15, clearcoat: 1, clearcoatRoughness: .06, emissive: 0x1c0634, emissiveIntensity: .2, envMapIntensity: .3 });
+     }
+     return mats[k];
+   }
+-  function gold() { return mats.gold || (mats.gold = new T.MeshStandardMaterial({ color: 0xe8bc4a, roughness: .3, metalness: .45, emissive: 0x7a5508, emissiveIntensity: .7 })); }
++  function gold() { return mats.gold || (mats.gold = new T.MeshStandardMaterial({ color: 0xf2c551, roughness: .2, metalness: 1, emissive: 0x3d2a03, emissiveIntensity: .3, envMapIntensity: 1.1 })); }
+   function gem(white) { var k = white ? 'gw' : 'gb'; return mats[k] || (mats[k] = new T.MeshStandardMaterial({ color: white ? 0x7fb8ff : 0xc47bff, roughness: .1, metalness: .2, emissive: white ? 0x2a5fa0 : 0x7a2fd0, emissiveIntensity: .9 })); }
+   function box(w, h, d) { return G('B' + w + h + d, function () { return new T.BoxGeometry(w, h, d); }); }
+   function add(g, geom, m, x, y, z) { var o = new T.Mesh(geom, m); o.position.set(x || 0, y || 0, z || 0); g.add(o); return o; }
++  function beads(g, r, y, n, size, m) {
++    var im = new T.InstancedMesh(G('bead' + size, function () { return new T.SphereGeometry(size * 1.3, 8, 6); }), m, n), d = new T.Object3D(), i;
++    for (i = 0; i < n; i++) { var a = i / n * Math.PI * 2; d.position.set(Math.cos(a) * r, y, Math.sin(a) * r); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
++    im.castShadow = true; g.add(im); return im;
++  }
+   function build(p) {
+     var white = p >= 'A' && p <= 'Z', k = p.toUpperCase(), g = new T.Group(), m = mat(white), au = gold(), gm = gem(white), i, a, o;
+     add(g, lathe(k), m);
+     add(g, ring(.34, .022), au, 0, .13, 0);           // liseré doré du socle
+-    if (k === 'P') add(g, ring(.14, .02), au, 0, .5, 0);
++    add(g, ring(.31, .014), au, 0, .19, 0);
++    beads(g, .375, .06, 26, .024, au);                // perles autour du socle
++    if (k === 'P') { add(g, ring(.14, .02), au, 0, .5, 0); beads(g, .165, .5, 14, .016, au); }
+     if (k === 'R') {
+-      add(g, ring(.28, .022), au, 0, .76, 0);
++      add(g, ring(.28, .022), au, 0, .76, 0); beads(g, .3, .76, 18, .02, au); add(g, ring(.26, .014), au, 0, .93, 0);
+       for (i = 0; i < 6; i++) { a = i * Math.PI / 3; o = add(g, box(.1, .13, .1), m, Math.cos(a) * .27, 1.0, Math.sin(a) * .27); o.rotation.y = -a; }
+       add(g, box(.07, .2, .02), mats.slit || (mats.slit = new T.MeshBasicMaterial({ color: 0x120a1c })), 0, .5, .2);
+     }
+     if (k === 'B') {
+-      add(g, ring(.2, .02), au, 0, .66, 0); add(g, G('orbS', function () { return new T.SphereGeometry(.06, 12, 10); }), au, 0, 1.22, 0);
++      add(g, ring(.2, .02), au, 0, .66, 0); beads(g, .22, .66, 16, .017, au); add(g, ring(.13, .014), au, 0, .45, 0); add(g, G('orbS', function () { return new T.SphereGeometry(.06, 12, 10); }), au, 0, 1.22, 0);
+       o = add(g, box(.3, .03, .03), mats.slit || (mats.slit = new T.MeshBasicMaterial({ color: 0x120a1c })), 0, 1.0, .12); o.rotation.z = .6; o.scale.set(.5, 1, 6);
+       add(g, G('gemS', function () { return new T.OctahedronGeometry(.045); }), gm, 0, .52, .13);
+     }
+     if (k === 'Q') {
+-      add(g, ring(.29, .02), au, 0, .98, 0); add(g, ring(.14, .02), au, 0, .62, 0);
++      add(g, ring(.29, .02), au, 0, .98, 0); beads(g, .3, .98, 20, .02, au); add(g, ring(.14, .02), au, 0, .62, 0); beads(g, .16, .62, 12, .015, au);
+       for (i = 0; i < 8; i++) { a = i * Math.PI / 4; o = add(g, G('cone', function () { return new T.ConeGeometry(.05, .22, 6); }), au, Math.cos(a) * .24, 1.3, Math.sin(a) * .24); o.rotation.z = -Math.cos(a) * .35; o.rotation.x = Math.sin(a) * .35; }
+       add(g, G('orbQ', function () { return new T.SphereGeometry(.08, 14, 12); }), gm, 0, 1.38, 0);
+       add(g, G('gemS', function () { return new T.OctahedronGeometry(.045); }), gm, 0, .86, .24);
+     }
+     if (k === 'K') {
+-      add(g, ring(.28, .02), au, 0, 1.0, 0); add(g, ring(.14, .02), au, 0, .64, 0);
++      add(g, ring(.28, .02), au, 0, 1.0, 0); beads(g, .29, 1.0, 20, .02, au); add(g, ring(.14, .02), au, 0, .64, 0); beads(g, .16, .64, 12, .015, au);
+       add(g, box(.1, .4, .1), au, 0, 1.4, 0); add(g, box(.3, .1, .1), au, 0, 1.46, 0);
+       add(g, G('gemK', function () { return new T.OctahedronGeometry(.06); }), gm, 0, 1.46, .06);
+       for (i = 0; i < 4; i++) { a = i * Math.PI / 2 + Math.PI / 4; add(g, G('gemS', function () { return new T.OctahedronGeometry(.045); }), gm, Math.cos(a) * .26, 1.03, Math.sin(a) * .26); }
+diff
+--- st1/js/ui/view3d.js
++++ cur/js/ui/view3d.js
+@@ -2,18 +2,48 @@
+ (function () {
+   var T = window.THREE; if (!T) return;
+   function xz(sq) { return { x: (sq & 7) - 3.5, z: (sq >> 3) - 3.5 }; }
++  /* Ciel peint à la main : sert de miroir flou pour les reflets (pièces, or, marbre). */
++  function makeEnv(renderer) {
++    var c = document.createElement('canvas'); c.width = 512; c.height = 256; var x = c.getContext('2d');
++    var gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#9a7ae0'); gr.addColorStop(.45, '#3a2362'); gr.addColorStop(.6, '#1a0e2c'); gr.addColorStop(1, '#07040c');
++    x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
++    function blob(cx, cy, w, h, col, a) { var g = x.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h)); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); x.save(); x.translate(cx, cy); x.scale(w / Math.max(w, h), h / Math.max(w, h)); x.translate(-cx, -cy); x.fillStyle = g; x.fillRect(0, 0, 512, 256); x.restore(); }
++    blob(120, 70, 90, 40, 'rgba(255,248,235,A)', 1);      // grande boîte à lumière blanche
++    blob(400, 60, 70, 30, 'rgba(210,225,255,A)', .9);
++    blob(40, 150, 40, 30, 'rgba(255,150,70,A)', .9);      // bougies
++    blob(300, 150, 40, 28, 'rgba(255,150,70,A)', .8);
++    blob(470, 140, 36, 26, 'rgba(255,140,60,A)', .8);
++    var tex = new T.CanvasTexture(c); tex.mapping = T.EquirectangularReflectionMapping;
++    var pm = new T.PMREMGenerator(renderer), env = pm.fromEquirectangular(tex).texture; pm.dispose(); tex.dispose();
++    return env;
++  }
++  function marble(light, seed) {
++    var S = 256, c = document.createElement('canvas'); c.width = c.height = S; var x = c.getContext('2d'), n, k;
++    var rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })(seed * 7919 + 13);
++    var g = x.createLinearGradient(0, 0, S, S);
++    if (light) { g.addColorStop(0, '#f4eee2'); g.addColorStop(.5, '#e6dccb'); g.addColorStop(1, '#f1e9da'); } else { g.addColorStop(0, '#1f1233'); g.addColorStop(.5, '#150b25'); g.addColorStop(1, '#241540'); }
++    x.fillStyle = g; x.fillRect(0, 0, S, S);
++    for (n = 0; n < 700; n++) { x.fillStyle = 'rgba(' + (light ? '150,135,110' : '120,80,200') + ',' + (rnd() * .06) + ')'; x.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 10, 1 + rnd() * 5); }
++    for (n = 0; n < 6; n++) {
++      var px = rnd() * S, py = rnd() * S, w = .6 + rnd() * 1.8, vein = light ? (n === 0 ? 'rgba(200,160,70,.55)' : 'rgba(110,100,95,.38)') : (n === 0 ? 'rgba(230,190,90,.5)' : 'rgba(190,150,255,.32)');
++      x.strokeStyle = vein; x.lineWidth = w; x.beginPath(); x.moveTo(px, py);
++      for (k = 0; k < 9; k++) { px += (rnd() - .35) * 46; py += (rnd() - .5) * 46; x.quadraticCurveTo(px + (rnd() - .5) * 30, py + (rnd() - .5) * 30, px, py); }
++      x.stroke();
++    }
++    var t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
++  }
+   function View3D(host, onSquare) {
+     this.kind = '3d'; this.host = host; this.onSquare = onSquare;
+     var cv = document.createElement('canvas'); cv.id = 'cv3d'; host.appendChild(cv); this.cv = cv;
+     var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
+-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+-    this.scene = new T.Scene(); this.scene.background = new T.Color(0x07040c); this.scene.fog = new T.FogExp2(0x07040c, .035);
++    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.type = T.PCFSoftShadowMap;
++    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = new T.Color(0x07040c); this.scene.fog = new T.FogExp2(0x07040c, .035);
+     this.cam = new T.PerspectiveCamera(40, 1, .1, 100);
+     this.az = 0; this.el = 0.95; this.dist = 13.4; this.flip = false;
+-    this.amb = new T.AmbientLight(0xb8a8d8, .5); this.scene.add(this.amb);
++    this.amb = new T.AmbientLight(0xb8a8d8, .32); this.scene.add(this.amb);
+     var d = new T.DirectionalLight(0xcfd6ff, .55); d.position.set(3, 10, 5); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); var sc = d.shadow.camera; sc.left = -6; sc.right = 6; sc.top = 6; sc.bottom = -6; sc.near = 1; sc.far = 30; d.shadow.bias = -.0004; this.scene.add(d);
+     var d2 = new T.DirectionalLight(0xffb0c8, .5); d2.position.set(-3, 8, -6); this.scene.add(d2);
+-    this.scene.add(new T.HemisphereLight(0xc9b8ff, 0x2a1030, .45));
++    this.scene.add(new T.HemisphereLight(0xc9b8ff, 0x2a1030, .3));
+     this.candles = [];
+     var self = this, i;
+     function tex(light) {
+@@ -24,19 +54,20 @@
+       for (n = 0; n < 4; n++) { x.beginPath(); var px = Math.random() * 128, py = Math.random() * 128; x.moveTo(px, py); for (var k = 0; k < 5; k++) { px += (Math.random() - .5) * 40; py += (Math.random() - .5) * 40; x.lineTo(px, py); } x.stroke(); }
+       var t = new T.CanvasTexture(c); return t;
+     }
+-    var lm = new T.MeshStandardMaterial({ map: tex(true), roughness: .8 }), dm = new T.MeshStandardMaterial({ map: tex(false), roughness: .55, metalness: .2 });
++    var lms = [0, 1, 2, 3].map(function (q) { return new T.MeshStandardMaterial({ map: marble(true, q + 1), roughness: .3, metalness: .05, envMapIntensity: .22 }); });
++    var dms = [0, 1, 2, 3].map(function (q) { return new T.MeshStandardMaterial({ map: marble(false, q + 11), roughness: .26, metalness: .2, envMapIntensity: .5 }); });
+     this.sqs = []; this.hl = [];
+     var board = new T.Group(); this.scene.add(board);
+     var box = new T.BoxGeometry(1, .2, 1), plane = new T.PlaneGeometry(.96, .96), j;
+     for (i = 0; i < 64; i++) {
+-      var p = xz(i), m = new T.Mesh(box, (((i >> 3) + (i & 7)) % 2 === 0) ? lm : dm);
++      var p = xz(i), m = new T.Mesh(box, (((i >> 3) + (i & 7)) % 2 === 0) ? lms[(i * 5 + (i >> 3)) % 4] : dms[(i * 3 + (i >> 3)) % 4]); m.rotation.y = ((i * 7 + (i >> 3)) % 4) * Math.PI / 2;
+       m.position.set(p.x, -.1, p.z); m.receiveShadow = true; m.userData.sq = i; board.add(m); this.sqs.push(m);
+       var h = new T.Mesh(plane, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+       h.rotation.x = -Math.PI / 2; h.position.set(p.x, .005, p.z); h.userData.sq = i; board.add(h); this.hl.push(h);
+     }
+-    var stone = new T.MeshStandardMaterial({ color: 0x1a0f28, roughness: .6, metalness: .2 });
++    var stone = new T.MeshStandardMaterial({ color: 0x1a0f28, roughness: .35, metalness: .35, envMapIntensity: .5 });
+     var frame = new T.Mesh(new T.BoxGeometry(9.2, .5, 9.2), stone); frame.position.y = -.35; board.add(frame);
+-    var gd = new T.MeshStandardMaterial({ color: 0xe8bc4a, roughness: .3, metalness: .45, emissive: 0x7a5508, emissiveIntensity: .6 });
++    var gd = new T.MeshStandardMaterial({ color: 0xf2c551, roughness: .22, metalness: 1, emissive: 0x3d2a03, emissiveIntensity: .3, envMapIntensity: 1.1 });
+     [[0, -4.62, 9.3, .09], [0, 4.62, 9.3, .09], [-4.62, 0, .09, 9.3], [4.62, 0, .09, 9.3], [0, -4.02, 8.1, .05], [0, 4.02, 8.1, .05], [-4.02, 0, .05, 8.1], [4.02, 0, .05, 8.1]].forEach(function (b) {
+       var m2 = new T.Mesh(new T.BoxGeometry(b[2], .06, b[3]), gd); m2.position.set(b[0], -.09, b[1]); board.add(m2);
+     });
+@@ -63,7 +94,7 @@
+       var fl = new T.Mesh(new T.SphereGeometry(.07, 8, 8), flameMat); fl.scale.set(1, 1.7, 1); fl.position.y = 1.35; g.add(fl);
+       g.rotation.y = Math.atan2(-c[0], -c[1]) + Math.PI;
+       self.scene.add(g);
+-      var light = null; if (idx < 2) { light = new T.PointLight(0xff8a3c, 1.1, 18, 2); light.position.set(c[0] * .8, 1.9, c[1] * .8); self.scene.add(light); }
++      var light = null; if (idx < 2) { light = new T.PointLight(0xff8a3c, .8, 18, 2); light.position.set(c[0] * .8, 1.9, c[1] * .8); self.scene.add(light); }
+       self.candles.push({ fl: fl, light: light, ph: Math.random() * 6 });
+     });
+     // poussière / cendres qui flottent
