@@ -28,7 +28,9 @@ function art(name) {
   return 'data:' + mime + ';base64,' + buf.toString('base64');
 }
 var ART = {}; var a1 = art('accueil'); if (a1) ART.accueil = a1;
-var puz = JSON.stringify(JSON.parse(rd('js/learn/puzzles.json')));
+var puzList = JSON.parse(rd('js/learn/puzzles.json'));
+if (fs.existsSync(path.join(root, 'js/learn/puzzles-extra.json'))) puzList = puzList.concat(JSON.parse(rd('js/learn/puzzles-extra.json')));
+var puz = JSON.stringify(puzList);
 var js = 'window.Club=window.Club||{};window.PUZZLES=' + puz + ';window.ART=' + JSON.stringify(ART) + ';\n' + order.map(function (f) { return '/* ' + f + ' */\n' + rd(f).replace(/<\/script/g, '<\\/script'); }).join('\n;\n');
 var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Josmar Club de l\'Échec Mortel</title>\n<style>' + rd('css/style.css') + '\n' + rd('css/ui.css') + '</style></head><body><div id="app"></div>\n<script>' + js + '</script></body></html>';
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
