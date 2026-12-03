@@ -8,11 +8,12 @@ if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/vie
 order.push('js/ui/fx.js', 'js/ui/app.js');
 /* Images d'ambiance : cherche assets/accueil.* (ou accueil.* à la racine du dépôt), réduit en JPEG si possible, sinon garde l'original. */
 var cp = require('child_process'), os = require('os');
-/* Modifications envoyées sous forme de patch (patch.diff) : appliquées une seule fois sur les sources de base. */
-if (fs.existsSync(path.join(root, 'patch.diff')) && !fs.existsSync(path.join(root, '.patched'))) {
-  cp.execSync('patch -p1 -N -s < patch.diff', { cwd: root, stdio: 'inherit' });
-  fs.writeFileSync(path.join(root, '.patched'), '1');
-}
+/* Modifications envoyées sous forme de patchs (patch.diff, patch2.diff, ...) : appliqués une seule fois, dans l'ordre, sur les sources de base. */
+fs.readdirSync(root).filter(function (f) { return /^patch.*\.diff$/.test(f); }).sort().forEach(function (f) {
+  if (fs.existsSync(path.join(root, '.done-' + f))) return;
+  cp.execSync('patch -p1 -N -s < ' + f, { cwd: root, stdio: 'inherit' });
+  fs.writeFileSync(path.join(root, '.done-' + f), '1');
+});
 function art(name) {
   var dirs = [path.join(root, 'assets'), path.join(root, '..')], exts = ['png', 'jpg', 'jpeg', 'webp'], src = null;
   dirs.forEach(function (d) { exts.forEach(function (e) { var f = path.join(d, name + '.' + e); if (!src && fs.existsSync(f)) src = f; }); });
