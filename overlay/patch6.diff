@@ -1,0 +1,134 @@
+--- a/js/ui/pieces3d.js
++++ b/js/ui/pieces3d.js
+@@ -14,28 +14,48 @@
+   function G(k, f) { return geo[k] || (geo[k] = f()); }
+   function lathe(k) { return G('L' + k, function () { return new T.LatheGeometry(PROF[k].map(function (p) { return new T.Vector2(p[0], p[1]); }), 32); }); }
+   function ring(r, t) { return G('ring' + r + t, function () { var g = new T.TorusGeometry(r, t * 1.35, 8, 40); g.rotateX(Math.PI / 2); return g; }); }
++  /* Silhouette de cheval (contour de la police DejaVu, licence libre), extrudée avec biseau : lisible de loin. */
++  var HORSE = "M790 1254Q827 1277 827 1316Q827 1341 812 1369.5Q797 1398 797 1420Q797 1466 855 1496Q940 1415 947.5 1370.5Q955 1326 955 1313Q955 1266 921 1254H925Q925 1253 923 1253Q1459 913 1504 0H534Q521 56 521 114Q521 274 723.5 415.5Q926 557 926 670Q926 678 925 685Q859 518 742 518Q742 518 732 518Q642 372 539 372Q535 372 532 372L580 476L473 396Q359 424 332 507Q420 736 420 926Q420 953 418 979Q466 1088 565 1192Q568 1202 568 1211Q568 1239 545.5 1252Q523 1265 523 1300Q523 1337 543 1403Q647 1376 703 1254Z";
+   function knightHead() {
+     return G('NH', function () {
+-      var s = new T.Shape();
+-      s.moveTo(-.2, 0); s.lineTo(.24, 0); s.quadraticCurveTo(.3, .22, .24, .44); s.quadraticCurveTo(.22, .62, .12, .72);
+-      s.lineTo(.06, .86); s.lineTo(-.02, .74); s.quadraticCurveTo(-.1, .8, -.12, .7);
+-      s.quadraticCurveTo(-.2, .62, -.3, .5); s.quadraticCurveTo(-.4, .38, -.38, .3); s.quadraticCurveTo(-.3, .24, -.24, .3);
+-      s.quadraticCurveTo(-.16, .34, -.1, .3); s.quadraticCurveTo(-.02, .2, -.2, 0);
+-      var g = new T.ExtrudeGeometry(s, { depth: .2, bevelEnabled: true, bevelSize: .045, bevelThickness: .05, bevelSegments: 4, curveSegments: 14 });
++      var H = 1.0, sc = H / 1496, tk = HORSE.match(/[MLHVQZ]|-?\d+\.?\d*/g), i = 0, cx = 0, cy = 0, sh = new T.Shape(), cmd = 'M';
++      function X(v) { return (v - 1000) * sc; } function Y(v) { return v * sc; }
++      function num() { return parseFloat(tk[i++]); }
++      while (i < tk.length) {
++        if (/[MLHVQZ]/.test(tk[i])) cmd = tk[i++];
++        if (cmd === 'Z') { continue; }
++        if (cmd === 'M') { cx = num(); cy = num(); sh.moveTo(X(cx), Y(cy)); cmd = 'L'; }
++        else if (cmd === 'L') { cx = num(); cy = num(); sh.lineTo(X(cx), Y(cy)); }
++        else if (cmd === 'H') { cx = num(); sh.lineTo(X(cx), Y(cy)); }
++        else if (cmd === 'V') { cy = num(); sh.lineTo(X(cx), Y(cy)); }
++        else if (cmd === 'Q') { var qx = num(), qy = num(); cx = num(); cy = num(); sh.quadraticCurveTo(X(qx), Y(qy), X(cx), Y(cy)); }
++      }
++      var g = new T.ExtrudeGeometry(sh, { depth: .2, bevelEnabled: true, bevelSize: .035, bevelThickness: .06, bevelSegments: 5, curveSegments: 10 });
+       g.translate(0, .3, -.1); return g;
+     });
+   }
++  /* Styles de pièces : matières différentes, mêmes formes. "plain" = pas d'ornements dorés (lignes sculptées dans la même matière). */
++  var STYLES = {
++    bois: { n: 'Bois précieux', plain: true, orn: 0xb98a3a,
++      w: { color: 0xe6c898, rough: .38, clear: .5, cr: .25, em: 0x2a1604, ei: .12, env: .5 }, b: { color: 0x84401a, rough: .34, clear: .6, cr: .2, em: 0x1c0a02, ei: .1, env: .5 } },
++    ivoire: { n: 'Ivoire et améthyste', plain: false, orn: 0xf2c551,
++      w: { color: 0xf3e9d2, rough: .2, clear: 1, cr: .08, em: 0x3a3018, ei: .3, env: .5 }, b: { color: 0x2e1355, rough: .18, metal: .15, clear: 1, cr: .06, em: 0x1c0634, ei: .2, env: .3 } },
++    marbre: { n: 'Marbre noir et blanc', plain: true, orn: 0xd9c27a,
++      w: { color: 0xf6f3ec, rough: .12, clear: 1, cr: .04, em: 0x202020, ei: .1, env: .7 }, b: { color: 0x1a1a22, rough: .1, clear: 1, cr: .04, em: 0x08080c, ei: .1, env: .9 } },
++    orargent: { n: 'Argent et or', plain: true, orn: 0xf2c551,
++      w: { color: 0xe3e7ee, rough: .26, metal: 1, env: 1.1 }, b: { color: 0xe0a93c, rough: .24, metal: 1, env: 1.1 } }
++  };
++  var curStyle = 'ivoire';
++  function setStyle(id) { if (STYLES[id]) curStyle = id; }
+   function mat(white) {
+-    var k = white ? 'w' : 'b';
++    var k = curStyle + (white ? 'w' : 'b');
+     if (!mats[k]) {
+-      var P = T.MeshPhysicalMaterial || T.MeshStandardMaterial;
+-      mats[k] = new P(white
+-        ? { color: 0xf3e9d2, roughness: .2, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, emissive: 0x3a3018, emissiveIntensity: .3, envMapIntensity: .5 }
+-        : { color: 0x2e1355, roughness: .18, metalness: .15, clearcoat: 1, clearcoatRoughness: .06, emissive: 0x1c0634, emissiveIntensity: .2, envMapIntensity: .3 });
++      var P = T.MeshPhysicalMaterial || T.MeshStandardMaterial, d = STYLES[curStyle][white ? 'w' : 'b'];
++      mats[k] = new P({ color: d.color, roughness: d.rough, metalness: d.metal || 0, clearcoat: d.clear || 0, clearcoatRoughness: d.cr || .1, emissive: d.em || 0, emissiveIntensity: d.ei || 0, envMapIntensity: d.env });
+     }
+     return mats[k];
+   }
+-  function gold() { return mats.gold || (mats.gold = new T.MeshStandardMaterial({ color: 0xf2c551, roughness: .2, metalness: 1, emissive: 0x3d2a03, emissiveIntensity: .3, envMapIntensity: 1.1 })); }
++  function gold() { var k = 'au' + curStyle; return mats[k] || (mats[k] = new T.MeshStandardMaterial({ color: STYLES[curStyle].orn, roughness: .2, metalness: 1, emissive: 0x3d2a03, emissiveIntensity: .3, envMapIntensity: 1.1 })); }
+   function gem(white) { var k = white ? 'gw' : 'gb'; return mats[k] || (mats[k] = new T.MeshStandardMaterial({ color: white ? 0x7fb8ff : 0xc47bff, roughness: .1, metalness: .2, emissive: white ? 0x2a5fa0 : 0x7a2fd0, emissiveIntensity: .9 })); }
+   function box(w, h, d) { return G('B' + w + h + d, function () { return new T.BoxGeometry(w, h, d); }); }
+   function add(g, geom, m, x, y, z) { var o = new T.Mesh(geom, m); o.position.set(x || 0, y || 0, z || 0); g.add(o); return o; }
+@@ -45,7 +65,7 @@
+     im.castShadow = true; g.add(im); return im;
+   }
+   function build(p) {
+-    var white = p >= 'A' && p <= 'Z', k = p.toUpperCase(), g = new T.Group(), m = mat(white), au = gold(), gm = gem(white), i, a, o;
++    var white = p >= 'A' && p <= 'Z', k = p.toUpperCase(), g = new T.Group(), m = mat(white), au = STYLES[curStyle].plain ? m : gold(), gm = STYLES[curStyle].plain ? m : gem(white), i, a, o;
+     add(g, lathe(k), m);
+     add(g, ring(.34, .022), au, 0, .13, 0);           // liséré doré du socle
+     add(g, ring(.31, .014), au, 0, .19, 0);
+@@ -76,17 +96,13 @@
+     if (k === 'N') {
+       var hg = new T.Group(); hg.rotation.y = white ? -Math.PI / 2 : Math.PI / 2; g.add(hg);
+       add(hg, knightHead(), m);
+-      var ear = G('ear', function () { return new T.ConeGeometry(.05, .17, 6); });
+-      add(hg, ear, m, .0, 1.2, .06).rotation.z = .15; add(hg, ear, m, .0, 1.2, -.06).rotation.z = .15;
+       var eye = G('eye', function () { return new T.SphereGeometry(.03, 8, 8); }), dk = mats.eye || (mats.eye = new T.MeshBasicMaterial({ color: 0x120a1c }));
+-      add(hg, eye, dk, -.13, .98, .145); add(hg, eye, dk, -.13, .98, -.145);
+-      add(hg, eye, dk, -.34, .6, .075); add(hg, eye, dk, -.34, .6, -.075);   // naseaux
+-      for (i = 0; i < 6; i++) { o = add(hg, box(.05, .15, .09), au, .09 + i * .026, 1.1 - i * .13, 0); o.rotation.z = -.35 + i * .06; }   // crinière dorée
++      add(hg, eye, dk, -.16, 1.04, .125); add(hg, eye, dk, -.16, 1.04, -.125);
+       add(hg, ring(.22, .022), au, 0, .46, 0).rotation.set(0, 0, 0);
+     }
+     g.traverse(function (x) { if (x.isMesh) { x.castShadow = true; } x.userData.piece = true; });
+     g.scale.setScalar(.92);
+     return g;
+   }
+-  window.Club = Object.assign(window.Club || {}, { Pieces3D: { build: build, mat: mat } });
++  window.Club = Object.assign(window.Club || {}, { Pieces3D: { build: build, mat: mat, setStyle: setStyle, styles: STYLES, style: function () { return curStyle; } } });
+ })();
+--- a/js/ui/view2d.js
++++ b/js/ui/view2d.js
+@@ -20,7 +20,7 @@
+     this.el.addEventListener('click', this.handler);
+   }
+   View2D.prototype.render = function (vs) {
+-    var s = vs.s, b = s.b, html = '', dr, dc, i, mk = vs.mate >= 0 ? vs.mate + (vs.mateKind || 'K') : null, fresh = mk !== null && mk !== this.mateKey;
++    var TH = window.Club.Themes, s = vs.s, b = s.b, html = '', dr, dc, i, mk = vs.mate >= 0 ? vs.mate + (vs.mateKind || 'K') : null, fresh = mk !== null && mk !== this.mateKey;
+     for (dr = 0; dr < 8; dr++) for (dc = 0; dc < 8; dc++) {
+       var r = vs.flip ? 7 - dr : dr, c = vs.flip ? 7 - dc : dc, sq = r * 8 + c, p = b[sq];
+       var cls = 'sq ' + (((r + c) % 2 === 0) ? 'l' : 'd');
+@@ -34,13 +34,18 @@
+       html += '<div class="' + cls + '" data-sq="' + sq + '" role="button" aria-label="' + label + '">';
+       if (dc === 0) html += '<span class="co r">' + (8 - r) + '</span>';
+       if (dr === 7) html += '<span class="co f">' + FILES[c] + '</span>';
+-      if (p) html += '<span class="pc ' + (isW(p) ? 'w' : 'b') + (fresh && vs.mateFrom === sq ? ' jump' : '') + '" data-pc="' + sq + '">' + GLY[p.toUpperCase()] + VS + '</span>';
++      if (p) {
++        var sp = TH && TH.sprite ? TH.sprite(p) : null, jmp = fresh && vs.mateFrom === sq ? ' jump' : '';
++        if (sp) html += '<span class="pc sp ' + (isW(p) ? 'w' : 'b') + jmp + ((p === 'N' || p === 'n') && c < 4 ? ' fl' : '') + '" data-pc="' + sq + '"><img src="' + sp + '" alt="" draggable="false"></span>';
++        else html += '<span class="pc ' + (isW(p) ? 'w' : 'b') + jmp + '" data-pc="' + sq + '">' + GLY[p.toUpperCase()] + VS + '</span>';
++      }
+       if (fresh && vs.mate === sq) html += '<i class="fx k' + (vs.mateKind || 'K') + '"></i>';
+       html += '</div>';
+     }
+     this.el.dataset.mk = vs.mate >= 0 ? (vs.mateKind || 'K') : '';
+     this.mateKey = mk;
+     this.el.innerHTML = html;
++    this.el.classList.toggle('tx', !!(TH && TH.boardURL));
+     this.el.classList.toggle('mated', vs.mate >= 0);
+     if (vs.anim) this.animate(vs);
+   };
+@@ -61,7 +66,9 @@
+     span.style.transform = 'translate(0,0)';
+     if (a.x) {
+       var cellEl = el.querySelector('[data-sq="' + a.t + '"]'), g = document.createElement('span');
+-      g.className = 'pc ghost ' + (isW(a.x) ? 'w' : 'b'); g.textContent = GLY[a.x.toUpperCase()] + VS;
++      var TH = window.Club.Themes, gs = TH && TH.sprite ? TH.sprite(a.x) : null;
++      g.className = 'pc ghost ' + (isW(a.x) ? 'w' : 'b') + (gs ? ' sp' : '');
++      if (gs) g.innerHTML = '<img src="' + gs + '" alt="" draggable="false">'; else g.textContent = GLY[a.x.toUpperCase()] + VS;
+       cellEl.appendChild(g);
+       setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 520);
+     }
