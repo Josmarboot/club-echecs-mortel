@@ -1,0 +1,174 @@
+--- a/css/ui.css
++++ b/css/ui.css
+@@ -169,3 +169,41 @@
+ .rad{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(217,180,90,.5);position:relative}
+ .sopt.on .rad{border-color:#f2d27a}.sopt.on .rad::after{content:"";position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#d9b45a)}
+ @media (prefers-reduced-motion:reduce){.spn,.sheetw .sbk{transition:none}.cta2::after{animation:none}}
++
++/* ===== v5 : échiquier plein écran, pièces sculptées (sprites), décors ===== */
++.board.tx{background-color:#3a2a1c;border:0;border-radius:0;overflow:visible}
++#plTop.gname{margin-bottom:20px}
++.board.tx .sq.l,.board.tx .sq.d{background:none}
++.board.tx .co{color:#fff;opacity:.75;text-shadow:0 0 3px #000,0 0 2px #000;font-size:10px}
++.pc.sp{position:absolute;left:0;bottom:10%;width:100%;height:150%;font-size:0;z-index:3;display:block}
++.pc.sp img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 4px rgba(0,0,0,.45));-webkit-user-drag:none}
++.pc.sp.fl img{transform:scaleX(-1)}
++.pc.sp.w,.pc.sp.b{color:inherit;-webkit-text-stroke:0;text-shadow:none}
++.board.tx .sq.go::after{background:rgba(20,10,30,.45);z-index:4}
++.board.tx .sq.go.cap::after{background:none;border-color:rgba(20,10,30,.55);z-index:4}
++.stage{position:fixed;inset:0;z-index:-1;background:#07040c center/cover no-repeat}
++body.game #embers{display:none}
++.gtop{display:flex;align-items:center;gap:10px;margin:2px 0 4px}
++.gtop .ttl{flex:1;min-width:0;text-align:center;font:700 17px Georgia,serif;letter-spacing:.06em;color:#fbf1d6;text-shadow:0 2px 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.gtop .ib{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:#f2e6c4;background:rgba(10,6,16,.55);border:1px solid rgba(217,180,90,.45);cursor:pointer}
++.gtop .ib svg{width:22px;height:22px}
++.gcoach{display:flex;align-items:flex-end;gap:8px;margin:6px 0 10px;min-height:76px}
++.gcoach .av3{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:radial-gradient(circle at 50% 40%,#4a2a70,#150d1f);border:2px solid rgba(217,180,90,.7);box-shadow:0 0 14px rgba(140,70,220,.5)}
++.gcoach .bub{position:relative;flex:1;min-width:0;padding:10px 14px;border-radius:16px;background:rgba(250,246,238,.96);color:#1b1224;font:15.5px/1.35 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5)}
++.gcoach .bub::before{content:"";position:absolute;left:-7px;bottom:16px;border:8px solid transparent;border-right-color:rgba(250,246,238,.96);border-left:0}
++.gboard{margin:0 -12px;position:relative}
++.gboard .board,.gboard #cv3d{border:0;border-radius:0;box-shadow:0 8px 28px rgba(0,0,0,.7)}
++.gname{display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:600;color:#f6ecd2;text-shadow:0 1px 5px #000}
++.gname i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}
++.gname.act i{background:#f2d27a;box-shadow:0 0 10px #f2d27a}
++.gname small{font-weight:400;color:#cbbfa6}
++.gbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:2px;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(6,3,10,.92),rgba(6,3,10,.55) 70%,rgba(6,3,10,0))}
++.gbar button{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;background:none;color:#d8cfe6;font:600 12.5px system-ui,sans-serif;cursor:pointer;border-radius:12px}
++.gbar svg{width:26px;height:26px;color:#f2d27a}
++.gbar button:active{background:rgba(255,255,255,.08)}
++body.game #app{padding-bottom:110px}
++body.game.float .gboard .board,body.game.float .gboard #cv3d{animation:bob 6s ease-in-out infinite}
++@keyframes bob{50%{transform:translateY(-9px)}}
++.sw-prev{width:44px;height:44px;border-radius:10px;border:1px solid rgba(217,180,90,.6);background:center/cover}
++
++.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+--- a/js/ui/app.js
++++ b/js/ui/app.js
+@@ -1,9 +1,10 @@
+ /* Application : écrans, branchement jeu / exercices / coach / son / voix. */
+ (function () {
+   var C = window.Club, E = window.E, $ = function (s, r) { return (r || document).querySelector(s); };
+-  var root, view = null, cur = null, settings = { persona: 'maitre', sound: true, voice: true, level: 2, side: 'w', mode: 'bot', help: true, view: '3d', amb: true, music: true, mvol: 0.4, autorot: 'two' };
++  var root, view = null, cur = null, settings = { persona: 'maitre', sound: true, voice: true, level: 2, side: 'w', mode: 'bot', help: true, view: '2d', amb: true, music: true, mvol: 0.4, autorot: 'two' };
+   var SKEY = 'em-settings-v1';
+   try { var raw = localStorage.getItem(SKEY); if (raw) Object.assign(settings, JSON.parse(raw)); } catch (e) {}
++  if (settings.v5 !== 1) { settings.view = '2d'; settings.v5 = 1; }
+   function saveSet() { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {} }
+   var AV = { neutre: '🧙', maitre: '🧙‍♂️', lutin: '🧚', spectre: '💀', sergent: '🪖', sorciere: '🧙‍♀️' };
+   var PNAME = { neutre: 'Neutre', maitre: 'Vieux maître (grave)', lutin: 'Lutin rigolo (aigu)', spectre: 'Spectre (voix d\'outre-tombe)', sergent: 'Sergent (rapide, strict)', sorciere: 'Sorcière (cackle)' };
+@@ -57,7 +58,8 @@
+   /* ---------- écrans ---------- */
+   function show(html, plain) {
+     root.innerHTML = html;
+-    document.body.classList.toggle('calm', !!plain);
++    document.body.classList.toggle('calm', !!plain); document.body.classList.remove('game', 'float'); var gbx = document.getElementById('gbar'); if (gbx && gbx.parentNode) gbx.parentNode.removeChild(gbx);
++    var stg = document.getElementById('stage'); if (stg) stg.hidden = true;
+     root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter');
+     window.scrollTo(0, 0);
+   }
+@@ -234,12 +236,80 @@
+     o.hidden = false;
+     Array.prototype.forEach.call(o.querySelectorAll('button'), function (el) { el.onclick = function () { o.hidden = true; btns[+el.dataset.i].f(); }; });
+   }
++  /* ---------- écran de partie plein écran (comme les grands jeux d'échecs) ---------- */
++  IC.menu = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>';
++  IC.flag = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h2v18H5zM8 4h11l-3 4.5L19 13H8z"/></svg>';
++  IC.bulb = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
++  IC.undo = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
++  function applyStage() {
++    var T = C.Themes; if (!T) return;
++    var st = document.getElementById('stage');
++    if (!st) { st = document.createElement('div'); st.id = 'stage'; st.className = 'stage'; document.body.insertBefore(st, document.body.firstChild); }
++    st.hidden = false; st.style.backgroundImage = 'url(' + T.stageURL(T.look.stage) + ')';
++    document.body.classList.toggle('float', T.look.stage === 'cosmos');
++  }
++  function gameShell(title) {
++    show('<div class="gtop"><button class="ib tap" id="bMenu" aria-label="Menu">' + IC.back + '</button><div class="ttl">' + esc(title) + '</div><button class="ib tap" id="bCfg" aria-label="Réglages">' + IC.gear + '</button></div>' +
++      '<div class="gcoach"><div class="av3" id="coachAv">' + AV[settings.persona] + '</div><div class="bub" id="coachTx"></div></div>' +
++      '<div class="gname" id="plTop"></div><div class="gboard" id="host"></div><div class="gname" id="plBot"></div><div class="sr" id="coordLine" aria-live="polite"></div>' +
++      '<div class="layer" id="ovl" hidden><div class="box" id="ovlBox"></div></div>', true);
++    var gb = document.createElement('div'); gb.id = 'gbar'; gb.className = 'gbar';
++    gb.innerHTML = '<button class="tap" id="bOpt">' + IC.menu + 'Options</button><button class="tap" id="bRes">' + IC.flag + 'Abandonner</button><button class="tap" id="bHint">' + IC.bulb + 'Indice</button><button class="tap" id="bUndo">' + IC.undo + 'Annuler</button>';
++    document.body.appendChild(gb);
++    document.body.classList.add('game'); applyStage();
++    $('#bMenu').onclick = home; $('#bCfg').onclick = function () { if (view || cur) { destroyGame(); } settingsScreen(); };
++  }
++  function pickList(kind) {
++    var T = C.Themes;
++    if (kind === 'board') return T.BOARDS.map(function (b) { return [b.id, b.n, '', '<span class="sw-prev" style="background-image:url(' + T.preview(b.id) + ')"></span>']; });
++    if (kind === 'pieces') return T.styles().map(function (x) { return [x.id, x.n, '', '<span class="sw-prev" style="display:grid;place-items:center;background:#3b2a1d"><img alt="" width="34" height="34" style="object-fit:contain" src="' + pieceIcon(x.id) + '"></span>']; });
++    return T.STAGES.map(function (x) { return [x.id, x.n, '', '<span class="sw-prev" style="background-image:url(' + T.stageURL(x.id) + ')"></span>']; });
++  }
++  function pieceIcon(styleId) {
++    var P = C.Pieces3D, T = C.Themes, was = P.style(), u;
++    P.setStyle(styleId); u = T.sprite('N'); P.setStyle(was); return u || '';
++  }
++  function afterLook(kind) {
++    var T = C.Themes;
++    if (kind === 'stage') { if (document.body.classList.contains('game')) applyStage(); return; }
++    if (kind === 'board') T.applyBoard();
++    if (cur && cur.g && view) {
++      if (kind === 'pieces' && view.kind === '3d') { view.destroy(); view = makeView($('#host'), onSquare); }
++      draw();
++    }
++  }
++  function openLook(kind, title) {
++    var T = C.Themes, key = kind === 'board' ? 'board' : kind === 'pieces' ? 'pieces' : 'stage';
++    sheet({ title: title, value: T.look[key], options: pickList(kind).map(function (x) { return { v: x[0], t: x[1], s: x[2], i: x[3] }; }), onPick: function (v) { T.set(key, v); afterLook(kind); } });
++  }
++  function optionsSheet() {
++    if (!cur || !cur.g) return;
++    var T = C.Themes, o = [['board', 'Thème de l\'échiquier', 'Bois, marbre, crypte…'], ['pieces', 'Style des pièces', 'Bois, ivoire, marbre, or'], ['stage', 'Décor', 'Lune, espace, crypte'],
++      ['view', settings.view === '3d' ? 'Passer en plein écran 2D' : 'Passer en 3D', 'Change la vue du plateau'], ['hist', 'Historique des coups', ''], ['guide', 'Les pièces', 'Comment elles bougent'], ['new', 'Nouvelle partie', ''], ['menu', 'Menu principal', '']];
++    sheet({ title: 'Options', value: '', options: o.map(function (x) { return { v: x[0], t: x[1], s: x[2] }; }), onPick: function (v) {
++      setTimeout(function () {
++        if (v === 'board') openLook('board', 'Thème de l\'échiquier'); else if (v === 'pieces') openLook('pieces', 'Style des pièces'); else if (v === 'stage') openLook('stage', 'Décor');
++        else if (v === 'view') { settings.view = settings.view === '3d' ? '2d' : '3d'; saveSet(); view.destroy(); view = makeView($('#host'), onSquare); draw(); }
++        else if (v === 'hist') histView(); else if (v === 'guide') guide(true); else if (v === 'new') playGame(); else home();
++      }, 300);
++    } });
++  }
++  function histView() {
++    var h = cur && cur.g ? cur.g.hist : [], out = '', i;
++    for (i = 0; i < h.length; i += 2) out += '<div><b>' + (i / 2 + 1) + '.</b> ' + h[i].san + (h[i + 1] ? ' &nbsp; ' + h[i + 1].san : '') + '</div>';
++    overlay('<h2>Historique</h2><div style="text-align:left;max-height:50vh;overflow:auto">' + (out || 'Aucun coup pour l\'instant.') + '</div>', [{ t: 'Fermer', cls: 'alt', f: function () {} }]);
++  }
++  function resign() {
++    if (!cur || !cur.g || cur.g.over) return;
++    overlay('<h2>Abandonner la partie ?</h2>', [{ t: 'Oui, j\'abandonne', f: function () {
++      if (cur && cur.ctl) cur.ctl.cancel(); if (settings.mode === 'bot') C.Progress.recordGame(false); C.Sfx.play('defaite');
++      overlay('<h2>Partie abandonnée.</h2>', [{ t: 'Rejouer', cls: 'gold', f: playGame }, { t: 'Menu', cls: 'alt', f: home }]);
++    } }, { t: 'Continuer', cls: 'alt', f: function () {} }]);
++  }
+   function playGame() {
+     destroyGame(); ambience(); music('duel');
+-    boardShell('Partie · ' + (settings.mode === 'bot' ? 'robot ' + LVNAME[settings.level] : '2 joueurs'),
+-      '<div class="row"><button class="btn alt" id="bHint">💡 Indice</button><button class="btn alt" id="bUndo">↩️ Annuler</button><button class="btn alt" id="bNew">🔄 Nouvelle</button></div>' +
+-      '<div class="row" style="margin-top:8px"><button class="btn alt" id="bGuide">📜 Les pièces</button></div><div class="card hist" id="hist"></div>');
+-    $('#bGuide').onclick = function () { guide(true); };
++    gameShell('Partie · ' + (settings.mode === 'bot' ? 'robot ' + LVNAME[settings.level].replace(' (au hasard)', '') : '2 joueurs'));
++    $('#bOpt').onclick = optionsSheet; $('#bRes').onclick = resign;
+     var g = new C.Game(), ctl = new C.Controller(g, { mode: settings.mode, botSide: settings.side === 'w' ? 'b' : 'w', level: settings.level });
+     cur = { g: g, ctl: ctl, sel: null, warned: null, hint: null, anim: null, pending: null };
+     view = makeView($('#host'), onSquare);
+@@ -259,7 +329,6 @@
+       ctl.hint(function (m) { if (!m) return; cur.hint = { from: m.f, to: m.t }; say('Indice : regarde ' + E.san(g.s, m, g.legalMoves) + '.'); draw(); });
+     };
+     $('#bUndo').onclick = function () { if (ctl.undo()) { cur.sel = null; cur.hint = null; cur.anim = null; setCoach('Coup annulé.'); draw(); } };
+-    $('#bNew').onclick = playGame;
+     say(settings.mode === 'bot' ? 'Une nouvelle partie commence. Les blancs jouent en premier.' : 'Deux joueurs : les blancs commencent.');
+     draw(); ctl.maybeBot();
+   }
+@@ -283,6 +352,12 @@
+     var g = cur.g, s = g.s, bot = settings.mode === 'bot', bar = $('#bar'), cl = $('#coordLine'), hs = $('#hist'), me = settings.side === 'w';
+     var wn = bot ? (me ? 'Toi' : 'Robot ' + LVNAME[settings.level]) : 'Joueur 1', bn = bot ? (me ? 'Robot ' + LVNAME[settings.level] : 'Toi') : 'Joueur 2';
+     if (bar) bar.innerHTML = '<div class="pl' + (s.w && !g.over ? ' act' : '') + '">⚪ ' + esc(wn) + '<small>Ivoire sacré</small></div><div class="pl' + (!s.w && !g.over ? ' act' : '') + '">🟣 ' + esc(bn) + '<small>Améthyste obscur</small></div>';
++    var pT = $('#plTop'), pB = $('#plBot');
++    if (pT && pB) {
++      var foc = wantFocus(), botW = foc ? foc === 'w' : !cur.lastFlip, W = [wn, s.w && !g.over], B = [bn, !s.w && !g.over], tp = botW ? B : W, bt = botW ? W : B;
++      pT.className = 'gname' + (tp[1] ? ' act' : ''); pB.className = 'gname' + (bt[1] ? ' act' : '');
++      pT.innerHTML = '<i></i>' + esc(tp[0]) + '<small>' + (botW ? 'Noirs' : 'Blancs') + '</small>'; pB.innerHTML = '<i></i>' + esc(bt[0]) + '<small>' + (botW ? 'Blancs' : 'Noirs') + '</small>';
++    }
+     if (cl) {
+       var t = g.over ? 'Partie terminée' : (E.inCheck(s) ? 'ÉCHEC ! ' : '') + (s.w ? 'Trait aux Blancs' : 'Trait aux Noirs');
+       if (cur.sel != null) t += ' · Case ' + SQ(cur.sel) + (targets.length ? ' → ' + targets.map(function (x) { return SQ(x.t); }).join(', ') : ' : aucun coup');
