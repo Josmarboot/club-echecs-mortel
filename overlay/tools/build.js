@@ -4,7 +4,7 @@ function rd(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
 var order = ['js/engine/engine.js', 'js/game/state.js', 'js/game/controller.js', 'js/learn/solver.js', 'js/coach/analyze.js', 'js/coach/explain.js',
   'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voice.js', 'js/ui/view2d.js'];
 var with3d = fs.existsSync(path.join(root, 'js/ui/view3d.js')) && process.argv.indexOf('--no3d') < 0;
-if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/view3d.js');
+if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/view3d.js', 'js/ui/themes.js');
 order.push('js/ui/fx.js', 'js/ui/app.js');
 /* Images d'ambiance : cherche assets/accueil.* (ou accueil.* à la racine du dépôt), réduit en JPEG si possible, sinon garde l'original. */
 var cp = require('child_process'), os = require('os');
