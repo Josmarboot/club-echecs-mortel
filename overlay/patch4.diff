@@ -190,7 +190,7 @@ diff -ruN a/js/ui/app.js b/js/ui/app.js
 +    bindSeg('sView', function (v) { settings.view = v; saveSet(); });
      $('#sTest').onclick = function () {
        unlockAudio(); C.Sfx.play('tonnerre'); C.Voice.say('Bonjour ! Je suis ton coach. Allons jouer aux échecs.');
-       var st = C.Sfx.state(); $('#sInfo').textContent = 'Son : ' + (st.enabled ? 'activé' : 'coupé') + ' · moteur audio : ' + (st.ctx) + ' · voix : ' + (C.Voice.supported() ? (C.Voice.available() ? 'française trouvée' : 'aucune voix française trouvée') : 'non disponible sur cet appareil') + '. Si tu n\'entends rien : monte le volume média et coupe le mode silencieux.';
+       var st = C.Sfx.state(); $('#sInfo').textContent = 'Son : ' + (st.enabled ? 'activé' : 'coupé') + ' · moteur audio : ' + st.ctx + ' · voix : ' + (C.Voice.supported() ? (C.Voice.available() ? 'française trouvée' : 'aucune voix française trouvée') : 'non disponible sur cet appareil') + '. Si tu n\'entends rien : monte le volume média et coupe le mode silencieux.';
      };
    }
 +  function pthumb(ch) { try { return C.Pieces3D && C.Pieces3D.thumb ? C.Pieces3D.thumb(ch, 150) : ''; } catch (e) { return ''; } }
