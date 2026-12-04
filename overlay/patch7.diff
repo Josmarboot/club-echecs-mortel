@@ -1,0 +1,48 @@
+--- a/js/ui/app.js
++++ b/js/ui/app.js
+@@ -274,7 +274,7 @@
+     if (kind === 'stage') { if (document.body.classList.contains('game')) applyStage(); return; }
+     if (kind === 'board') T.applyBoard();
+     if (cur && cur.g && view) {
+-      if (kind === 'pieces' && view.kind === '3d') { view.destroy(); view = makeView($('#host'), onSquare); }
++      if ((kind === 'pieces' || kind === 'board') && view.kind === '3d') { view.destroy(); view = makeView($('#host'), onSquare); }
+       draw();
+     }
+   }
+--- a/js/ui/themes.js
++++ b/js/ui/themes.js
+@@ -51,6 +51,11 @@
+     x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(px, py, s, 1.5); x.fillRect(px, py, 1.5, s);
+     x.fillStyle = 'rgba(0,0,0,.10)'; x.fillRect(px, py + s - 1.5, s, 1.5); x.fillRect(px + s - 1.5, py, 1.5, s);
+   }
++  /* une case seule (pour le plateau 3D) */
++  function tile(id, light, seed, size) {
++    var th = BOARDS.filter(function (b) { return b.id === id; })[0] || BOARDS[0], c = cv(size, size), x = c.getContext('2d');
++    paintSq(x, 0, 0, size, th, !!light, rng(seed * 7919 + id.length * 131 + 5)); return c;
++  }
+   var boardCache = {};
+   function boardURL(id, sq, fmt) {
+     var th = BOARDS.filter(function (b) { return b.id === id; })[0] || BOARDS[0], key = id + sq + (fmt || ''); if (boardCache[key]) return boardCache[key];
+@@ -127,7 +132,7 @@
+     look: look, BOARDS: BOARDS, STAGES: STAGES, init: init,
+     styles: function () { return C.Pieces3D ? Object.keys(C.Pieces3D.styles).map(function (k) { return { id: k, n: C.Pieces3D.styles[k].n }; }) : []; },
+     set: function (what, id) { look[what] = id; save(); if (what === 'pieces') setPieces(id); if (what === 'board') applyBoard(); },
+-    boardURL: boardURL, stageURL: stageURL, applyBoard: applyBoard, sprite: sprite,
++    tile: tile, boardURL: boardURL, stageURL: stageURL, applyBoard: applyBoard, sprite: sprite,
+     preview: function (id) { return boardURL(id, 40, 'mini'); }
+   };
+   init();
+--- a/js/ui/view3d.js
++++ b/js/ui/view3d.js
+@@ -54,8 +54,9 @@
+       for (n = 0; n < 4; n++) { x.beginPath(); var px = Math.random() * 128, py = Math.random() * 128; x.moveTo(px, py); for (var k = 0; k < 5; k++) { px += (Math.random() - .5) * 40; py += (Math.random() - .5) * 40; x.lineTo(px, py); } x.stroke(); }
+       var t = new T.CanvasTexture(c); return t;
+     }
+-    var lms = [0, 1, 2, 3].map(function (q) { return new T.MeshStandardMaterial({ map: marble(true, q + 1), roughness: .3, metalness: .05, envMapIntensity: .22 }); });
+-    var dms = [0, 1, 2, 3].map(function (q) { return new T.MeshStandardMaterial({ map: marble(false, q + 11), roughness: .26, metalness: .2, envMapIntensity: .5 }); });
++    var TH = window.Club.Themes, mk = function (light, q) { if (TH && TH.tile) { var t = new T.CanvasTexture(TH.tile(TH.look.board, light, q, 256)); t.anisotropy = 4; return t; } return marble(light, q); };
++    var lms = [0, 1, 2, 3].map(function (q) { return new T.MeshStandardMaterial({ map: mk(true, q + 1), roughness: .3, metalness: .05, envMapIntensity: .22 }); });
++    var dms = [0, 1, 2, 3].map(function (q) { return new T.MeshStandardMaterial({ map: mk(false, q + 11), roughness: .26, metalness: .2, envMapIntensity: .5 }); });
+     this.sqs = []; this.hl = [];
+     var board = new T.Group(); this.scene.add(board);
+     var box = new T.BoxGeometry(1, .2, 1), plane = new T.PlaneGeometry(.96, .96), j;
