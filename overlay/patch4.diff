@@ -1,0 +1,226 @@
+diff -ruN a/css/ui.css b/css/ui.css
+--- a/css/ui.css
++++ b/css/ui.css
+@@ -92,3 +92,80 @@
+ .footbar{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 4px;padding:10px 14px;border-radius:14px;border:1px solid rgba(217,180,90,.45);background:linear-gradient(90deg,rgba(40,16,64,.8),rgba(14,8,22,.8));font-size:13px;color:#e6d2a0}
+ .footbar i{width:1px;height:18px;background:rgba(217,180,90,.5)}
+ .footbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
++
++/* ===== v4 : pages Nouveau duel / Réglages (cartes, interrupteurs, fenêtre qui glisse) ===== */
++.ph{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
++.back{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;padding:0;color:var(--acc);border:1px solid rgba(217,180,90,.55);background:linear-gradient(180deg,rgba(60,24,96,.85),rgba(20,10,32,.85));cursor:pointer}
++.back svg{width:22px;height:22px}
++.pht{min-width:0}
++.pht h2{margin:0;font:700 26px/1.1 Georgia,'Times New Roman',serif;letter-spacing:.04em;text-shadow:none;background:linear-gradient(180deg,#fff3c8,#d9b45a 70%,#b88f36);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
++.pht small{display:block;margin-top:3px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mut)}
++.sect{display:flex;align-items:center;gap:10px;margin:20px 2px 9px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#cdb8e6}
++.sect::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(217,180,90,.6),transparent)}
++.grp{padding:6px 14px 14px;border-radius:18px;border:1px solid rgba(217,180,90,.3);background:linear-gradient(180deg,rgba(38,20,56,.82),rgba(16,9,24,.88));box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 24px rgba(140,70,220,.12)}
++.fl2{margin:12px 0 7px;font-size:12.5px;color:var(--mut)}
++
++/* interrupteurs */
++.sw{display:flex;align-items:center;gap:12px;padding:12px 9px 12px 2px;border-bottom:1px solid rgba(217,180,90,.14);position:relative;cursor:pointer}
++.sw:last-child{border-bottom:0}
++.swt{flex:1;min-width:0}.swt b{display:block;font-weight:600;font-size:15.5px;color:#f1e6cf}.swt small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
++.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
++.trk{flex:none;position:relative;width:50px;height:28px;border-radius:99px;background:#241632;border:1px solid rgba(217,180,90,.35);box-shadow:inset 0 2px 5px #000;transition:background .25s,border-color .25s,box-shadow .25s}
++.knb{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8cbe8,#8f7aa8);box-shadow:0 2px 5px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .25s}
++.sw input:checked~.trk{background:linear-gradient(90deg,#4a1a75,#7a2fc0);border-color:#f2d27a;box-shadow:0 0 7px rgba(190,110,255,.55),inset 0 2px 5px rgba(0,0,0,.5)}
++.sw input:checked~.trk .knb{transform:translateX(22px);background:radial-gradient(circle at 35% 30%,#fff3c4,#d9b45a)}
++.sw input:focus-visible~.trk{outline:2px solid var(--acc);outline-offset:2px}
++
++/* choix à toucher (cartes) */
++.seg{display:flex;gap:8px}
++.seg .sg{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:11px 8px;border-radius:14px;border:1.5px solid rgba(217,180,90,.25);background:linear-gradient(180deg,#25172f,#150d1c);color:var(--fg);font:inherit;cursor:pointer;transition:border-color .2s,box-shadow .25s,background .25s,transform .12s}
++.seg .sg b{font-weight:600;font-size:15px}.seg .sg small{font-size:11.5px;color:var(--mut);text-align:center;line-height:1.25}
++.seg .sg.on{border-color:#f2d27a;background:linear-gradient(180deg,#43207a,#241036);box-shadow:0 0 18px rgba(217,180,90,.4),inset 0 0 16px rgba(190,110,255,.3)}
++.seg .sg.on b{color:#fff3c8}
++.seg.big{gap:10px}.seg.big .sg{padding:16px 8px 13px;gap:5px}
++.seg.big .sg b{font:700 16px Georgia,serif}
++.sgi{width:56px;height:56px;display:grid;place-items:center;color:var(--acc)}
++.sgi svg{width:38px;height:38px;filter:drop-shadow(0 0 6px rgba(217,180,90,.45))}
++.sgi img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
++.sgi .gl{font-size:40px;width:auto}
++
++/* niveaux du robot */
++.lvs{display:flex;flex-direction:column;gap:8px}
++.lv{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 13px;border-radius:14px;border:1.5px solid rgba(217,180,90,.25);background:linear-gradient(180deg,#25172f,#150d1c);color:var(--fg);font:inherit;cursor:pointer;transition:border-color .2s,box-shadow .25s,background .25s,transform .12s}
++.lv.on{border-color:#f2d27a;background:linear-gradient(90deg,#43207a,#241036);box-shadow:0 0 18px rgba(217,180,90,.4),inset 0 0 16px rgba(190,110,255,.3)}
++.lvn{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(217,180,90,.6);font:700 15px Georgia,serif;color:var(--acc);background:radial-gradient(circle,rgba(163,18,47,.5),rgba(20,10,32,.8))}
++.lv.on .lvn{color:#241640;background:linear-gradient(135deg,#f0d283,#b88f36)}
++.lvt{flex:1;min-width:0}.lvt b{display:block;font:700 17px Georgia,serif;color:#fbf1d6}.lvt small{display:block;font-size:12px;line-height:1.3;color:#b9a6cc;margin-top:2px}
++.dms{flex:none;display:flex;flex-direction:column;gap:3px}
++.dm{width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(217,180,90,.5);background:transparent}
++.dm.on{background:linear-gradient(135deg,#ffcf6a,#a3122f);border-color:#ffcf6a;box-shadow:0 0 6px rgba(255,120,60,.7)}
++
++/* ligne qui ouvre la fenêtre */
++.fld{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:8px 0 2px;padding:12px 14px;border-radius:14px;border:1px solid rgba(217,180,90,.3);background:linear-gradient(180deg,#25172f,#150d1c);color:var(--fg);font:inherit;cursor:pointer}
++.fld .fl{font-size:12px;color:var(--mut);flex:none;min-width:0}
++.fld .fv{flex:1;text-align:right;font-weight:600;font-size:15.5px;color:#fbf1d6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.fld .fc{flex:none;width:18px;height:18px;color:var(--acc)}
++.ghostb{display:block;width:100%;margin:12px 0 4px;padding:12px;border-radius:14px;border:1.5px solid rgba(217,180,90,.55);background:rgba(163,18,47,.22);color:#ffe9b0;font:600 15px system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
++.grp .tag{display:block;margin:8px 0 0;background:none;padding:0;border-radius:0;font-size:12px;line-height:1.4;color:var(--mut)}
++
++/* bouton principal de la page */
++.cta2{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:22px 0 6px;padding:17px 16px;border-radius:999px;border:0;color:#2a0f10;font:700 19px Georgia,serif;letter-spacing:.04em;cursor:pointer;background:linear-gradient(135deg,#f6dc8a 0%,#d9b45a 50%,#b88f36 100%);box-shadow:0 0 24px rgba(217,180,90,.5),0 5px 16px rgba(0,0,0,.55);overflow:hidden}
++.cta2 svg{width:26px;height:26px;color:#6a1220}
++.cta2::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-18deg);animation:shine 4.5s 1s infinite}
++
++/* petite page qui sort du bas */
++.sheetw{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
++.sheetw .sbk{position:absolute;inset:0;background:rgba(6,3,12,.0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .28s,backdrop-filter .28s;pointer-events:auto}
++.sheetw.open .sbk{background:rgba(6,3,12,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
++.spn{position:relative;pointer-events:auto;max-width:560px;width:100%;margin:0 auto;max-height:82vh;overflow:auto;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;border:1px solid rgba(217,180,90,.5);border-bottom:0;background:linear-gradient(180deg,#2c1546,#120a1c 70%);box-shadow:0 -10px 40px rgba(120,50,200,.35);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1)}
++.sheetw.open .spn{transform:none}
++.sgrip{width:44px;height:4px;border-radius:4px;background:rgba(217,180,90,.5);margin:2px auto 12px}
++.spn h3{margin:0 0 12px;text-align:center;font:700 20px Georgia,serif;text-shadow:none;color:#f6e3a8;letter-spacing:.05em}
++.slist{display:flex;flex-direction:column;gap:8px}
++.sopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(217,180,90,.22);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;cursor:pointer;transition:border-color .2s,background .2s}
++.sopt.on{border-color:#f2d27a;background:linear-gradient(90deg,rgba(90,40,150,.7),rgba(40,16,64,.7));box-shadow:0 0 14px rgba(217,180,90,.3)}
++.sic{flex:none;width:44px;height:44px;display:grid;place-items:center}.av2{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:24px;border:1.5px solid rgba(217,180,90,.5);background:radial-gradient(circle,rgba(163,18,47,.45),rgba(20,10,32,.9))}
++.stx{flex:1;min-width:0}.stx b{display:block;font:700 17px Georgia,serif;color:#fbf1d6}.stx small{display:block;font-size:12.5px;color:#b9a6cc;margin-top:2px}
++.rad{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(217,180,90,.5);position:relative}
++.sopt.on .rad{border-color:#f2d27a}.sopt.on .rad::after{content:"";position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#d9b45a)}
++@media (prefers-reduced-motion:reduce){.spn,.sheetw .sbk{transition:none}.cta2::after{animation:none}}
+diff -ruN a/js/ui/app.js b/js/ui/app.js
+--- a/js/ui/app.js
++++ b/js/ui/app.js
+@@ -108,43 +108,116 @@
+     $('#bBack').onclick = home;
+   }
+   function opts(map, cur) { return Object.keys(map).map(function (k) { return '<option value="' + k + '"' + (String(cur) === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>'; }).join(''); }
++  /* ---------- composants maison : en-tête, interrupteurs, cartes, fenêtre qui glisse du bas ---------- */
++  IC.back = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
++  IC.bot = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.5 4.5h5M9 13h.01M15 13h.01M9.5 16.2h5"/></svg>';
++  IC.duo = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3 19c.5-3.5 3-5 5.5-5s5 1.5 5.5 5M14.5 14.3c2.5-.4 5 .8 6 4.2"/></svg>';
++  var PERS = [
++    ['neutre', 'Neutre', 'Voix posée, sans personnage'], ['maitre', 'Vieux maître', 'Voix grave et calme'], ['lutin', 'Lutin rigolo', 'Voix aiguë et taquine'],
++    ['spectre', 'Spectre', 'Voix d\'outre-tombe'], ['sergent', 'Sergent', 'Rapide et strict'], ['sorciere', 'Sorcière', 'Ricanements garantis']
++  ];
++  var ROTS = [['off', 'Jamais', 'Le plateau reste fixe'], ['two', 'À chaque tour', 'Seulement à deux joueurs'], ['always', 'Toujours', 'Aussi contre le robot']];
++  var LVINFO = { 1: ['I', 'Débutant', 'Joue presque au hasard. Parfait pour apprendre les déplacements.'], 2: ['II', 'Apprenti', 'Regarde un coup devant lui. Laisse parfois traîner une pièce.'],
++    3: ['III', 'Sorcier', 'Réfléchit deux coups à l\'avance et punit tes oublis.'], 4: ['IV', 'Archimage', 'Calcule trois coups à l\'avance. Le plus redoutable du club.'] };
++  function head(t, sub) { return '<div class="ph stag s1"><button class="back tap" id="bBack" aria-label="Retour">' + IC.back + '</button><div class="pht"><h2>' + t + '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>'; }
++  function sect(t, cls) { return '<div class="sect stag ' + (cls || '') + '">' + t + '</div>'; }
++  function sw(id, label, sub, on) { return '<label class="sw tap"><span class="swt"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><i class="trk"><i class="knb"></i></i></label>'; }
++  function seg(id, list, cur, big) {
++    return '<div class="seg' + (big ? ' big' : '') + '" id="' + id + '" data-v="' + esc(cur) + '">' + list.map(function (x) {
++      return '<button type="button" class="sg tap' + (String(x.v) === String(cur) ? ' on' : '') + '" data-v="' + esc(x.v) + '">' + (x.i ? '<span class="sgi">' + x.i + '</span>' : '') + '<b>' + esc(x.t) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</button>';
++    }).join('') + '</div>';
++  }
++  function bindSeg(id, cb) {
++    var box = $('#' + id); if (!box) return;
++    Array.prototype.forEach.call(box.querySelectorAll('.sg'), function (b) {
++      b.onclick = function () {
++        Array.prototype.forEach.call(box.querySelectorAll('.sg'), function (o) { o.classList.toggle('on', o === b); });
++        box.dataset.v = b.dataset.v; C.Sfx.play('clic'); if (cb) cb(b.dataset.v);
++      };
++    });
++  }
++  function field(id, label, list, cur) {
++    var it = list.filter(function (x) { return String(x[0]) === String(cur); })[0] || list[0];
++    return '<button type="button" class="fld tap" id="' + id + '" data-v="' + esc(it[0]) + '"><span class="fl">' + label + '</span><span class="fv">' + esc(it[1]) + '</span><span class="fc">' + IC.chev + '</span></button>';
++  }
++  function bindField(id, title, list, cb) {
++    var f = $('#' + id); if (!f) return;
++    f.onclick = function () {
++      sheet({ title: title, value: f.dataset.v, options: list.map(function (x) { return { v: x[0], t: x[1], s: x[2], i: x[3] }; }), onPick: function (v) {
++        var it = list.filter(function (x) { return String(x[0]) === String(v); })[0];
++        f.dataset.v = v; $('.fv', f).textContent = it[1]; if (cb) cb(v);
++      } });
++    };
++  }
++  function sheet(o) {
++    var old = $('#sheet'); if (old && old.parentNode) old.parentNode.removeChild(old);
++    var w = document.createElement('div'); w.id = 'sheet'; w.className = 'sheetw';
++    w.innerHTML = '<div class="sbk"></div><div class="spn" role="dialog" aria-label="' + esc(o.title) + '"><div class="sgrip"></div><h3>' + esc(o.title) + '</h3><div class="slist">' +
++      o.options.map(function (x) {
++        return '<button type="button" class="sopt tap' + (String(x.v) === String(o.value) ? ' on' : '') + '" data-v="' + esc(x.v) + '">' + (x.i ? '<span class="sic">' + x.i + '</span>' : '') +
++          '<span class="stx"><b>' + esc(x.t) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span><span class="rad"></span></button>';
++      }).join('') + '</div></div>';
++    document.body.appendChild(w);
++    var closed = false;
++    function close() { if (closed) return; closed = true; w.classList.remove('open'); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 280); }
++    requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add('open'); }); });
++    $('.sbk', w).onclick = close;
++    Array.prototype.forEach.call(w.querySelectorAll('.sopt'), function (b) {
++      b.onclick = function () {
++        Array.prototype.forEach.call(w.querySelectorAll('.sopt'), function (x) { x.classList.toggle('on', x === b); });
++        C.Sfx.play('clic'); o.onPick(b.dataset.v); setTimeout(close, 180);
++      };
++    });
++  }
+   function settingsScreen() {
+-    show('<div class="top"><h2>Réglages</h2><button class="btn alt" id="bBack">Retour</button></div><div class="card">' +
+-      '<label>Voix du coach<select class="sel2" id="sPers">' + opts(PNAME, settings.persona) + '</select></label><br><br>' +
+-      '<label><input type="checkbox" id="sSnd"' + (settings.sound ? ' checked' : '') + '> Sons</label><br>' +
+-      '<label><input type="checkbox" id="sVoc"' + (settings.voice ? ' checked' : '') + '> Voix parlée</label><br>' +
+-      '<label><input type="checkbox" id="sMus"' + (settings.music ? ' checked' : '') + '> Musique de fond (parcours, exercices, parties)</label><br>' +
+-      '<label>Volume de la musique<select class="sel2" id="sMvol">' + opts({ '0.2': 'Faible', '0.4': 'Moyen', '0.7': 'Fort' }, settings.mvol) + '</select></label><br><br>' +
+-      '<label>Rotation du plateau (3D)<select class="sel2" id="sRot">' + opts({ off: 'Jamais', two: 'À chaque tour (2 joueurs)', always: 'À chaque tour (aussi contre le robot)' }, settings.autorot) + '</select></label><br><br>' +
+-      '<label><input type="checkbox" id="sAmb"' + (settings.amb ? ' checked' : '') + '> Ambiance de crypte</label><br>' +
+-      '<label><input type="checkbox" id="sHelp"' + (settings.help ? ' checked' : '') + '> Montrer les cases possibles</label><br>' +
+-      (C.makeView3D ? '<label>Plateau<select class="sel2" id="sView"><option value="2d"' + (settings.view === '2d' ? ' selected' : '') + '>2D</option><option value="3d"' + (settings.view === '3d' ? ' selected' : '') + '>3D</option></select></label><br>' : '') +
+-      '<br><button class="btn" id="sTest">🔊 Tester la voix</button>' +
+-      '<p class="tag" id="sInfo">' + (C.Voice.supported() ? 'Voix du téléphone : ' + (C.Voice.available() ? 'trouvée' : 'pas encore chargée') : 'Voix non disponible : le coach écrit seulement.') + '</p></div>');
++    show(head('Réglages', 'Voix, musique et plateau') +
++      sect('Le coach', 's2') + '<div class="grp stag s2">' + field('sPers', 'Voix du coach', PERS.map(function (p) { return [p[0], p[1], p[2], '<span class="av2">' + AV[p[0]] + '</span>']; }), settings.persona) +
++      sw('sVoc', 'Voix parlée', 'Le coach lit ses conseils à voix haute', settings.voice) +
++      '<button type="button" class="ghostb tap" id="sTest">Tester la voix</button><p class="tag" id="sInfo">' + (C.Voice.supported() ? 'Voix du téléphone : ' + (C.Voice.available() ? 'trouvée' : 'pas encore chargée') : 'Voix non disponible : le coach écrit seulement.') + '</p></div>' +
++      sect('Son et ambiance', 's3') + '<div class="grp stag s3">' + sw('sSnd', 'Sons', 'Pas, prises, échecs, mat', settings.sound) +
++      sw('sMus', 'Musique de fond', 'Parcours, exercices et parties', settings.music) +
++      '<div class="fl2">Volume de la musique</div>' + seg('sMvol', [{ v: 0.2, t: 'Faible' }, { v: 0.4, t: 'Moyen' }, { v: 0.7, t: 'Fort' }], String(settings.mvol)) +
++      sw('sAmb', 'Ambiance de crypte', 'Vent et grincements sous la musique', settings.amb) + '</div>' +
++      sect('Le plateau', 's4') + '<div class="grp stag s4">' + (C.makeView3D ? '<div class="fl2">Affichage</div>' + seg('sView', [{ v: '3d', t: '3D' }, { v: '2d', t: '2D' }], settings.view) : '') +
++      field('sRot', 'Rotation du plateau', ROTS, settings.autorot) +
++      sw('sHelp', 'Montrer les cases possibles', 'Points sur les coups autorisés', settings.help) + '</div>');
+     $('#bBack').onclick = home;
+-    $('#sPers').onchange = function () { settings.persona = this.value; applyAudio(); saveSet(); };
++    bindField('sPers', 'Voix du coach', PERS.map(function (p) { return [p[0], p[1], p[2], '<span class="av2">' + AV[p[0]] + '</span>']; }), function (v) { settings.persona = v; applyAudio(); saveSet(); });
+     $('#sSnd').onchange = function () { settings.sound = this.checked; applyAudio(); saveSet(); };
+     $('#sVoc').onchange = function () { settings.voice = this.checked; applyAudio(); saveSet(); };
+     $('#sMus').onchange = function () { settings.music = this.checked; applyAudio(); saveSet(); };
+-    $('#sMvol').onchange = function () { settings.mvol = +this.value; applyAudio(); saveSet(); if (settings.music) { unlockAudio(); music('etude'); } };
+-    $('#sRot').onchange = function () { settings.autorot = this.value; saveSet(); };
++    bindSeg('sMvol', function (v) { settings.mvol = +v; applyAudio(); saveSet(); if (settings.music) { unlockAudio(); music('etude'); } });
++    bindField('sRot', 'Rotation du plateau', ROTS, function (v) { settings.autorot = v; saveSet(); });
+     $('#sAmb').onchange = function () { settings.amb = this.checked; saveSet(); ambience(); };
+     $('#sHelp').onchange = function () { settings.help = this.checked; saveSet(); };
+-    if ($('#sView')) $('#sView').onchange = function () { settings.view = this.value; saveSet(); };
++    bindSeg('sView', function (v) { settings.view = v; saveSet(); });
+     $('#sTest').onclick = function () {
+       unlockAudio(); C.Sfx.play('tonnerre'); C.Voice.say('Bonjour ! Je suis ton coach. Allons jouer aux échecs.');
+       var st = C.Sfx.state(); $('#sInfo').textContent = 'Son : ' + (st.enabled ? 'activé' : 'coupé') + ' · moteur audio : ' + (st.ctx) + ' · voix : ' + (C.Voice.supported() ? (C.Voice.available() ? 'française trouvée' : 'aucune voix française trouvée') : 'non disponible sur cet appareil') + '. Si tu n\'entends rien : monte le volume média et coupe le mode silencieux.';
+     };
+   }
++  function pthumb(ch) { try { return C.Pieces3D && C.Pieces3D.thumb ? C.Pieces3D.thumb(ch, 150) : ''; } catch (e) { return ''; } }
+   function setup() {
+-    show('<div class="top"><h2>Nouvelle partie</h2><button class="btn alt" id="bBack">Retour</button></div><div class="card">' +
+-      '<label>Adversaire<select class="sel2" id="pMode"><option value="bot"' + (settings.mode === 'bot' ? ' selected' : '') + '>Robot</option><option value="two"' + (settings.mode === 'two' ? ' selected' : '') + '>Deux joueurs (même téléphone)</option></select></label><br><br>' +
+-      '<label>Niveau du robot<select class="sel2" id="pLv">' + opts(LVNAME, settings.level) + '</select></label><br><br>' +
+-      '<label>Tes pièces<select class="sel2" id="pSide"><option value="w"' + (settings.side === 'w' ? ' selected' : '') + '>Blanches</option><option value="b"' + (settings.side === 'b' ? ' selected' : '') + '>Noires</option></select></label><br><br>' +
+-      '<button class="btn gold" style="width:100%" id="pGo">Commencer</button></div>');
++    var bot = settings.mode !== 'two';
++    var lv = [1, 2, 3, 4].map(function (n) {
++      var d = LVINFO[n], f = ''; for (var i = 1; i <= 4; i++) f += '<i class="dm' + (i <= n ? ' on' : '') + '"></i>';
++      return '<button type="button" class="lv tap' + (settings.level === n ? ' on' : '') + '" data-v="' + n + '"><span class="lvn">' + d[0] + '</span><span class="lvt"><b>' + d[1] + '</b><small>' + d[2] + '</small></span><span class="dms">' + f + '</span></button>';
++    }).join('');
++    function sd(ch) { var im = pthumb(ch); return im ? '<img alt="" src="' + im + '" width="56" height="56">' : '<span class="gl">' + GL.K + '</span>'; }
++    show(head('Nouveau duel', 'Prépare ta partie') +
++      sect('Adversaire', 's2') + '<div class="stag s2">' + seg('pMode', [{ v: 'bot', i: IC.bot, t: 'Robot', s: 'Un adversaire de la crypte' }, { v: 'two', i: IC.duo, t: 'Deux joueurs', s: 'Sur le même téléphone' }], settings.mode, true) + '</div>' +
++      '<div id="botOpts"' + (bot ? '' : ' hidden') + '>' + sect('Niveau du robot', 's3') + '<div class="lvs stag s3" id="pLv" data-v="' + settings.level + '">' + lv + '</div>' +
++      sect('Tes pièces', 's4') + '<div class="stag s4">' + seg('pSide', [{ v: 'w', i: sd('K'), t: 'Ivoire sacré', s: 'Tu joues les blancs' }, { v: 'b', i: sd('k'), t: 'Améthyste obscur', s: 'Tu joues les noirs' }], settings.side, true) + '</div></div>' +
++      '<button type="button" class="cta2 tap stag s5" id="pGo"><span>Commencer le duel</span>' + IC.swords + '</button>');
+     $('#bBack').onclick = home;
++    bindSeg('pMode', function (v) { $('#botOpts').hidden = (v === 'two'); });
++    bindSeg('pSide');
++    var lvs = $('#pLv');
++    Array.prototype.forEach.call(lvs.querySelectorAll('.lv'), function (b) {
++      b.onclick = function () { Array.prototype.forEach.call(lvs.querySelectorAll('.lv'), function (o) { o.classList.toggle('on', o === b); }); lvs.dataset.v = b.dataset.v; C.Sfx.play('clic'); };
++    });
+     $('#pGo').onclick = function () {
+-      settings.mode = $('#pMode').value; settings.level = +$('#pLv').value; settings.side = $('#pSide').value; saveSet(); unlockAudio(); playGame();
++      settings.mode = $('#pMode').dataset.v; settings.level = +lvs.dataset.v; settings.side = $('#pSide').dataset.v; saveSet(); unlockAudio(); playGame();
+     };
+   }
+ 
