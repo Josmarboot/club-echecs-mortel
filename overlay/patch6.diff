@@ -68,7 +68,7 @@
 -    var white = p >= 'A' && p <= 'Z', k = p.toUpperCase(), g = new T.Group(), m = mat(white), au = gold(), gm = gem(white), i, a, o;
 +    var white = p >= 'A' && p <= 'Z', k = p.toUpperCase(), g = new T.Group(), m = mat(white), au = STYLES[curStyle].plain ? m : gold(), gm = STYLES[curStyle].plain ? m : gem(white), i, a, o;
      add(g, lathe(k), m);
-     add(g, ring(.34, .022), au, 0, .13, 0);           // liseré doré du socle
+     add(g, ring(.34, .022), au, 0, .13, 0);           // liseré doré du socle
      add(g, ring(.31, .014), au, 0, .19, 0);
 @@ -76,17 +96,13 @@
      if (k === 'N') {
@@ -93,4 +93,42 @@
 --- a/js/ui/view2d.js
 +++ b/js/ui/view2d.js
 @@ -20,7 +20,7 @@
-     const TODO
+     this.el.addEventListener('click', this.handler);
+   }
+   View2D.prototype.render = function (vs) {
+-    var s = vs.s, b = s.b, html = '', dr, dc, i, mk = vs.mate >= 0 ? vs.mate + (vs.mateKind || 'K') : null, fresh = mk !== null && mk !== this.mateKey;
++    var TH = window.Club.Themes, s = vs.s, b = s.b, html = '', dr, dc, i, mk = vs.mate >= 0 ? vs.mate + (vs.mateKind || 'K') : null, fresh = mk !== null && mk !== this.mateKey;
+     for (dr = 0; dr < 8; dr++) for (dc = 0; dc < 8; dc++) {
+       var r = vs.flip ? 7 - dr : dr, c = vs.flip ? 7 - dc : dc, sq = r * 8 + c, p = b[sq];
+       var cls = 'sq ' + (((r + c) % 2 === 0) ? 'l' : 'd');
+@@ -34,13 +34,18 @@
+       html += '<div class="' + cls + '" data-sq="' + sq + '" role="button" aria-label="' + label + '">';
+       if (dc === 0) html += '<span class="co r">' + (8 - r) + '</span>';
+       if (dr === 7) html += '<span class="co f">' + FILES[c] + '</span>';
+-      if (p) html += '<span class="pc ' + (isW(p) ? 'w' : 'b') + (fresh && vs.mateFrom === sq ? ' jump' : '') + '" data-pc="' + sq + '">' + GLY[p.toUpperCase()] + VS + '</span>';
++      if (p) {
++        var sp = TH && TH.sprite ? TH.sprite(p) : null, jmp = fresh && vs.mateFrom === sq ? ' jump' : '';
++        if (sp) html += '<span class="pc sp ' + (isW(p) ? 'w' : 'b') + jmp + ((p === 'N' || p === 'n') && c < 4 ? ' fl' : '') + '" data-pc="' + sq + '"><img src="' + sp + '" alt="" draggable="false"></span>';
++        else html += '<span class="pc ' + (isW(p) ? 'w' : 'b') + jmp + '" data-pc="' + sq + '">' + GLY[p.toUpperCase()] + VS + '</span>';
++      }
+       if (fresh && vs.mate === sq) html += '<i class="fx k' + (vs.mateKind || 'K') + '"></i>';
+       html += '</div>';
+     }
+     this.el.dataset.mk = vs.mate >= 0 ? (vs.mateKind || 'K') : '';
+     this.mateKey = mk;
+     this.el.innerHTML = html;
++    this.el.classList.toggle('tx', !!(TH && TH.boardURL));
+     this.el.classList.toggle('mated', vs.mate >= 0);
+     if (vs.anim) this.animate(vs);
+   };
+@@ -61,7 +66,9 @@
+     span.style.transform = 'translate(0,0)';
+     if (a.x) {
+       var cellEl = el.querySelector('[data-sq="' + a.t + '"]'), g = document.createElement('span');
+-      g.className = 'pc ghost ' + (isW(a.x) ? 'w' : 'b'); g.textContent = GLY[a.x.toUpperCase()] + VS;
++      var TH = window.Club.Themes, gs = TH && TH.sprite ? TH.sprite(a.x) : null;
++      g.className = 'pc ghost ' + (isW(a.x) ? 'w' : 'b') + (gs ? ' sp' : '');
++      if (gs) g.innerHTML = '<img src="' + gs + '" alt="" draggable="false">'; else g.textContent = GLY[a.x.toUpperCase()] + VS;
+       cellEl.appendChild(g);
+       setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 520);
+     }
