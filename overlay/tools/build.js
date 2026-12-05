@@ -2,7 +2,7 @@
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 function rd(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
 var order = ['js/engine/engine.js', 'js/game/state.js', 'js/game/controller.js', 'js/learn/solver.js', 'js/coach/analyze.js', 'js/coach/explain.js',
-  'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voice.js', 'js/ui/view2d.js'];
+  'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voicemgr.js', 'js/audio/cast.js', 'js/audio/cast-lines.js', 'js/audio/narrator.js', 'js/audio/voicefx.js', 'js/audio/voice.js', 'js/ui/view2d.js'];
 var with3d = fs.existsSync(path.join(root, 'js/ui/view3d.js')) && process.argv.indexOf('--no3d') < 0;
 if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/view3d.js', 'js/ui/themes.js');
 order.push('js/ui/fx.js', 'js/ui/app.js');
