@@ -59,3 +59,4 @@
    try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 -  function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 +  function vib(ms) { try { if (C.Impact) C.Impact.buzz(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+ 
