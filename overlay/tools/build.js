@@ -28,10 +28,22 @@ function art(name) {
   return 'data:' + mime + ';base64,' + buf.toString('base64');
 }
 var ART = {}; var a1 = art('accueil'); if (a1) ART.accueil = a1;
+/* Embarquer les voix dans l'index autonome, car le workflow Android ne copie pas les dossiers d'assets dans www/. */
+function voiceAssets(dir, prefix, out) {
+  if (!fs.existsSync(dir)) return out;
+  fs.readdirSync(dir).sort().forEach(function (name) {
+    var file = path.join(dir, name), rel = prefix ? prefix + '/' + name : name, stat = fs.statSync(file);
+    if (stat.isDirectory()) voiceAssets(file, rel, out);
+    else if (/\.wav$/i.test(name)) out[rel.replace(/\.wav$/i, '')] = 'data:audio/wav;base64,' + fs.readFileSync(file).toString('base64');
+  });
+  return out;
+}
+var VOICE_ASSETS = voiceAssets(path.join(root, 'assets', 'voix'), '', {});
+console.log('voix embarquées', Object.keys(VOICE_ASSETS).length);
 var puzList = JSON.parse(rd('js/learn/puzzles.json'));
 if (fs.existsSync(path.join(root, 'js/learn/puzzles-extra.json'))) puzList = puzList.concat(JSON.parse(rd('js/learn/puzzles-extra.json')));
 var puz = JSON.stringify(puzList);
-var js = 'window.Club=window.Club||{};window.PUZZLES=' + puz + ';window.ART=' + JSON.stringify(ART) + ';\n' + order.map(function (f) { return '/* ' + f + ' */\n' + rd(f).replace(/<\/script/g, '<\\/script'); }).join('\n;\n');
+var js = 'window.Club=window.Club||{};window.PUZZLES=' + puz + ';window.ART=' + JSON.stringify(ART) + ';window.VOICE_ASSETS=' + JSON.stringify(VOICE_ASSETS) + ';\n' + order.map(function (f) { return '/* ' + f + ' */\n' + rd(f).replace(/<\/script/g, '<\\/script'); }).join('\n;\n');
 var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Josmar Club de l\'Échec Mortel</title>\n<style>' + rd('css/style.css') + '\n' + rd('css/ui.css') + '</style></head><body><div id="app"></div>\n<script>' + js + '</script></body></html>';
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);

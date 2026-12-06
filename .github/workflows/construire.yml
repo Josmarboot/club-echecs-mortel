@@ -24,6 +24,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Tester les règles, le coach et les moteurs
+        run: |
+          mkdir game-test
+          tar xzf sources-club-echec-mortel.tgz -C game-test
+          if [ -d overlay ]; then cp -a overlay/. game-test/; fi
+          cd game-test
+          node test/core.test.js
+          node test/perft.js
+          node test/coach.test.js
+          node test/strong.test.js
       - name: Construire le jeu à partir des sources
         run: |
           mkdir game
@@ -31,6 +41,7 @@ jobs:
           if [ -d overlay ]; then cp -a overlay/. game/; fi
           cd game
           node tools/build.js
+          node test/voice-assets.test.js
           cd ..
           mkdir -p www
           cp game/dist/index.html www/index.html

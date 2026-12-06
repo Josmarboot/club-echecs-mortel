@@ -1,0 +1,66 @@
+--- a/js/engine/strong.js
++++ b/js/engine/strong.js
+@@ -254,6 +254,6 @@
+   function qsearch(alpha, beta, ply, qd) {
+     nodes++;
+-    if ((nodes & 2047) === 0 && (Date.now() > deadline || (maxNodes && nodes > maxNodes))) stop = true;
++    if ((nodes & 511) === 0 && (Date.now() > deadline || (maxNodes && nodes > maxNodes))) stop = true;
+     if (stop) return 0;
+     if (ply >= MAXPLY - 1) return evaluate();
+     var chk = qd > -5 && inCheck(side), best, sc, n, j, m, base = ply * MAXM, legalN = 0;
+@@ -285,7 +285,7 @@
+   function search(depth, alpha, beta, ply, nullOk) {
+     var pvNode = beta - alpha > 1, chk, ev, n, j, m, sc, best = -INF, bestMove = 0, base = ply * MAXM, legalN = 0, flag = 0, idx, ttm = 0, orig = alpha, quietsTried = 0;
+     nodes++;
+-    if ((nodes & 2047) === 0 && (Date.now() > deadline || (maxNodes && nodes > maxNodes))) stop = true;
++    if ((nodes & 511) === 0 && (Date.now() > deadline || (maxNodes && nodes > maxNodes))) stop = true;
+     if (stop) return 0;
+     if (ply > 0) {
+       if (hm >= 100 || isRep()) return 0;
+@@ -401,7 +401,7 @@
+       score = sc2; if (pvMove) bestM = pvMove;
+       info = { depth: d2, score: score, nodes: nodes };
+       if (Math.abs(score) > MATE - 100 && d2 >= 3) break;
+-      if (Date.now() - t0 > ms * 0.5) break;
++      if (Date.now() - t0 >= ms) break;
+     }
+     return { move: toMove(bestM), score: info ? info.score : score, depth: info ? info.depth : 0, nodes: nodes, ms: Date.now() - t0 };
+   }
+--- a/js/audio/voicemgr.js
++++ b/js/audio/voicemgr.js
+@@ -56,6 +56,9 @@
+     loading[url] = [cb];
+     var c = ensureCtx(); function finish(b) { if (b) bufCache[url] = b; var l = loading[url]; delete loading[url]; l.forEach(function (f) { f(b); }); }
+     if (!c) return finish(null);
++    if (/^data:audio\/wav;base64,/i.test(url)) {
++      try { var raw = atob(url.slice(url.indexOf(',') + 1)), bytes = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); return decode(c, bytes.buffer, finish); } catch (e) { return finish(null); }
++    }
+     fetchBuf(url, function (ab) { if (!ab) return finish(null); decode(c, ab, finish); });
+   }
+   function urlFor(job) { return job.url || (job.line ? lineUrl(job.line, job.lang || cfg.lang) : null); }
+--- a/js/audio/cast-lines.js
++++ b/js/audio/cast-lines.js
+@@ -174,11 +174,12 @@
+   if (C.VoiceMgr) C.VoiceMgr.registerLines(reg);
+   /* fichiers audio préenregistrés : Cast.useFiles('assets/voix/') ou Cast.useFiles('assets/voix/', ['capture_queen_1', ...]) pour n'en indiquer que certains */
+   function useFiles(base, only) {
+-    var upd = {}; (only || Object.keys(LINES)).forEach(function (id) { if (LINES[id]) upd[id] = { fr: { text: LINES[id].fr, url: base + 'fr/' + id + '.ogg' }, en: { text: LINES[id].en, url: base + 'en/' + id + '.ogg' } }; });
++    var upd = {}; (only || Object.keys(LINES)).forEach(function (id) { if (LINES[id]) { var clip = window.VOICE_ASSETS && window.VOICE_ASSETS['fr/' + id]; upd[id] = { fr: { text: LINES[id].fr, url: clip || base + 'fr/' + id + '.ogg' }, en: { text: LINES[id].en, url: base + 'en/' + id + '.ogg' } }; } });
+     if (C.VoiceMgr) C.VoiceMgr.registerLines(upd);
+   }
+   C.CastLines = {
+     EVENTS: Object.keys(BY_EVENT), LINES: LINES, all: function () { return all.slice(); }, byEvent: function (ev) { return (BY_EVENT[ev] || []).slice(); },
+     text: function (id, lang) { var l = LINES[id]; return l ? (l[lang] || l.fr) : null; }, useFiles: useFiles
+   };
++  if (window.VOICE_ASSETS) useFiles('assets/voix/', Object.keys(VOICE_ASSETS).filter(function (k) { return /^fr\//.test(k); }).map(function (k) { return k.slice(3); }));
+ })();
+--- a/js/audio/narrator.js
++++ b/js/audio/narrator.js
+@@ -46,6 +46,7 @@
+     var def = EV[evName], pool = L.byEvent(evName), i;
+     if (!pool.length) return null;
+     var active = pool.filter(function (l) { return cfg.chars[l.who]; });
++    if (M.lang() === 'fr' && window.VOICE_ASSETS) { var recorded = active.filter(function (l) { return !!window.VOICE_ASSETS['fr/' + l.id]; }); if (recorded.length) active = recorded; }
+     if (!active.length) return null;
+     var fresh = active.filter(function (l) { return !G.used[l.id] && seen.indexOf(l.id) < 0; });
+     if (!fresh.length) fresh = active.filter(function (l) { return !G.used[l.id]; });
