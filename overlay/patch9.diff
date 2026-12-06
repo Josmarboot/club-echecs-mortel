@@ -1,0 +1,61 @@
+--- a/css/ui.css
++++ b/css/ui.css
+@@ -140,3 +140,3 @@
+ .dm{width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(217,180,90,.5);background:transparent}
+-.dm.on{background:linear-gradient(135deg,#ffcf6a,#a3122f);border-color:#ffcf6a;box-shadow:0 0 6px rgba(255,120,60,.7)}
++.dm.on.x1{background:linear-gradient(135deg,#ffe9a8,#c33cff);border-color:#ffe9a8;box-shadow:0 0 8px rgba(190,110,255,.9)}.dm.on.x2{background:linear-gradient(135deg,#fff,#ff2f5a);border-color:#fff;box-shadow:0 0 10px rgba(255,60,90,.95)}.dm.on{background:linear-gradient(135deg,#ffcf6a,#a3122f);border-color:#ffcf6a;box-shadow:0 0 6px rgba(255,120,60,.7)}
+ 
+--- a/js/ui/app.js
++++ b/js/ui/app.js
+@@ -8,2 +8,3 @@
+   var NARR0 = { on: true, chars: { narrator: true, shadow: true, observer: true }, freq: 'normal', vol: 0.8, lang: 'fr', fx: true, duck: true };
++  settings.imp = Object.assign({ vib: true, sting: true, power: 1 }, settings.imp || {});
+   settings.narr = Object.assign({}, NARR0, settings.narr || {}); settings.narr.chars = Object.assign({}, NARR0.chars, settings.narr.chars || {});
+@@ -12,3 +13,3 @@
+   var PNAME = { neutre: 'Neutre', maitre: 'Vieux maître (grave)', lutin: 'Lutin rigolo (aigu)', spectre: 'Spectre (voix d\'outre-tombe)', sergent: 'Sergent (rapide, strict)', sorciere: 'Sorcière (cackle)' };
+-  var LVNAME = { 1: 'Débutant (au hasard)', 2: 'Apprenti', 3: 'Sorcier', 4: 'Archimage' };
++  var LVNAME = { 1: 'Débutant (au hasard)', 2: 'Apprenti', 3: 'Sorcier', 4: 'Archimage', 5: 'Expert', 6: 'Senior' };
+   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+@@ -39,3 +40,3 @@
+   function applyAudio() { C.Music.setEnabled(settings.sound && settings.music); C.Music.setVolume(settings.mvol); C.Sfx.setEnabled(settings.sound); C.Voice.setEnabled(settings.voice); C.Voice.setPersona(settings.persona);
+-    var n = settings.narr; C.VoiceMgr.setVolume(n.vol); C.VoiceMgr.setLang(n.lang); C.VoiceFx.configure({ duck: n.duck ? 1 : 0 }); C.VoiceFx.setEnabled(n.fx); C.Narrator.configure({ enabled: !!n.on, chars: n.chars, freq: n.freq }); }
++    var n = settings.narr; C.VoiceMgr.setVolume(n.vol); C.VoiceMgr.setLang(n.lang); C.VoiceFx.configure({ duck: n.duck ? 1 : 0 }); C.VoiceFx.setEnabled(n.fx); C.Narrator.configure({ enabled: !!n.on, chars: n.chars, freq: n.freq }); C.Impact.configure(settings.imp); }
+   function unlockAudio() { C.Sfx.unlock(); C.Voice.unlock(); C.VoiceMgr.unlock(); C.Music.unlock(); }
+@@ -125,3 +126,4 @@
+   var LVINFO = { 1: ['I', 'Débutant', 'Joue presque au hasard. Parfait pour apprendre les déplacements.'], 2: ['II', 'Apprenti', 'Regarde un coup devant lui. Laisse parfois traîner une pièce.'],
+-    3: ['III', 'Sorcier', 'Réfléchit deux coups à l\'avance et punit tes oublis.'], 4: ['IV', 'Archimage', 'Calcule trois coups à l\'avance. Le plus redoutable du club.'] };
++    3: ['III', 'Sorcier', 'Réfléchit deux coups à l\'avance et punit tes oublis.'], 4: ['IV', 'Archimage', 'Calcule trois coups à l\'avance. Très redoutable.'],
++    5: ['V', 'Expert', 'Moteur de calcul profond (environ 1 seconde par coup). Très dur : ne laisse presque rien traîner.'], 6: ['VI', 'Senior', 'Le même moteur, avec plus de temps (environ 3 secondes). Le plus fort du club, mais pas invincible.'] };
+   function head(t, sub) { return '<div class="ph stag s1"><button class="back tap" id="bBack" aria-label="Retour">' + IC.back + '</button><div class="pht"><h2>' + t + '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>'; }
+@@ -216,2 +218,6 @@
+       sw('sAmb', 'Ambiance de crypte', 'Vent et grincements sous la musique', settings.amb) + '</div>' +
++      sect('Frisson', 's3') + '<div class="grp stag s3">' + sw('sVib', 'Vibration', 'Le téléphone vibre quand une pièce tombe', settings.imp.vib) +
++      sw('sSting', 'Son qui fait peur', 'Un cri sombre quand une grosse pièce est prise', settings.imp.sting) +
++      '<div class="fl2">Force</div>' + seg('sPow', [{ v: 0.6, t: 'Douce' }, { v: 1, t: 'Moyenne' }, { v: 1.5, t: 'Forte' }], String(settings.imp.power)) +
++      '<button type="button" class="ghostb tap" id="sFear">Tester la peur</button></div>' +
+       sect('Le plateau', 's4') + '<div class="grp stag s4">' + (C.makeView3D ? '<div class="fl2">Affichage</div>' + seg('sView', [{ v: '3d', t: '3D' }, { v: '2d', t: '2D' }], settings.view) : '') +
+@@ -230,2 +236,6 @@
+     $('#sVC').onclick = function () { unlockAudio(); voiceCenter(); };
++    $('#sVib').onchange = function () { settings.imp.vib = this.checked; applyAudio(); saveSet(); };
++    $('#sSting').onchange = function () { settings.imp.sting = this.checked; applyAudio(); saveSet(); };
++    bindSeg('sPow', function (v) { settings.imp.power = +v; applyAudio(); saveSet(); });
++    $('#sFear').onclick = function () { unlockAudio(); applyAudio(); C.Impact.test('queen'); };
+     $('#sTest').onclick = function () {
+@@ -238,4 +248,4 @@
+     var bot = settings.mode !== 'two';
+-    var lv = [1, 2, 3, 4].map(function (n) {
+-      var d = LVINFO[n], f = ''; for (var i = 1; i <= 4; i++) f += '<i class="dm' + (i <= n ? ' on' : '') + '"></i>';
++    var lv = [1, 2, 3, 4, 5, 6].map(function (n) {
++      var d = LVINFO[n], f = ''; for (var i = 1; i <= 4; i++) f += '<i class="dm' + (i <= n ? ' on' : '') + (n >= 5 ? ' x' + (n - 4) : '') + '"></i>';
+       return '<button type="button" class="lv tap' + (settings.level === n ? ' on' : '') + '" data-v="' + n + '"><span class="lvn">' + d[0] + '</span><span class="lvt"><b>' + d[1] + '</b><small>' + d[2] + '</small></span><span class="dms">' + f + '</span></button>';
+@@ -355,3 +365,3 @@
+       var f = C.Analyze.facts(info.before, info.m, info.after);
+-      C.Narrator.onMove(info, f);
++      C.Narrator.onMove(info, f); C.Impact.onMove(info, f, actor);
+       say(info.san + ' — ' + C.Explain.describe(f, actor, settings.persona));
+--- a/js/ui/fx.js
++++ b/js/ui/fx.js
+@@ -5,3 +5,3 @@
+   try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+-  function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
++  function vib(ms) { try { if (C.Impact) C.Impact.buzz(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
