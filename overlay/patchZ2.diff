@@ -1,0 +1,12 @@
+--- a/js/audio/narrator.js
++++ b/js/audio/narrator.js
+@@ -48,3 +48,3 @@
+     var active = pool.filter(function (l) { return cfg.chars[l.who]; });
+-    if (M.lang() === 'fr' && window.VOICE_ASSETS) { var recorded = active.filter(function (l) { return !!window.VOICE_ASSETS['fr/' + l.id]; }); if (recorded.length) active = recorded; }
++    if (M.lang() === 'fr' && window.VOICE_ASSETS) { var recorded = active.filter(function (l) { return !!window.VOICE_ASSETS['fr/' + l.id]; }); if (recorded.length && recorded.some(function (l) { var l2 = G.lastWho.slice(-2); return !G.used[l.id] && seen.indexOf(l.id) < 0 && !(l2.length === 2 && l2[0] === l2[1] && l2[1] === l.who); })) active = recorded; }
+     if (!active.length) return null;
+@@ -54,3 +54,3 @@
+     var last2 = G.lastWho.slice(-2), noStreak = fresh.filter(function (l) { return !(last2.length === 2 && last2[0] === last2[1] && last2[1] === l.who); });
+-    if (noStreak.length) fresh = noStreak;
++    if (noStreak.length) fresh = noStreak; else { var alt = active.filter(function (l) { return !(last2.length === 2 && last2[0] === last2[1] && last2[1] === l.who); }); if (alt.length) fresh = alt; }
+     var tot = 0, w = fresh.map(function (l) { var x = (def.who[l.who] || .5) * (G.lastWho[G.lastWho.length - 1] === l.who ? .6 : 1); tot += x; return x; }), r = rand() * tot;
