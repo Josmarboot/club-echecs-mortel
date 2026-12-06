@@ -1,107 +1,35 @@
 --- a/css/ui.css
 +++ b/css/ui.css
-@@ -194,3 +194,5 @@
+@@ -194,3 +194,4 @@
  .gboard{margin:0 -12px;position:relative}
 -.gboard .board,.gboard #cv3d{border:0;border-radius:0;box-shadow:0 8px 28px rgba(0,0,0,.7)}
 +.gboard .board{border:0;border-radius:0;box-shadow:0 8px 28px rgba(0,0,0,.7)}
 +.gboard #cv3d{border:0;border-radius:0;box-shadow:none;background:transparent}
-+.gname.flipt{transform:rotate(180deg)}
  .gname{display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:600;color:#f6ecd2;text-shadow:0 1px 5px #000}
---- a/js/ui/app.js
-+++ b/js/ui/app.js
-@@ -124,3 +124,3 @@
-   ];
--  var ROTS = [['off', 'Jamais', 'Le plateau reste fixe'], ['two', 'À chaque tour', 'Seulement à deux joueurs'], ['always', 'Toujours', 'Aussi contre le robot']];
-+  var ROTS = [['off', 'Jamais', 'Le plateau reste fixe'], ['two', 'Face à face', 'À deux joueurs en 3D : chacun voit son côté, même angle'], ['turn', 'Rotation à chaque tour', 'Pour jouer seul contre soi-même'], ['always', 'Toujours', 'Aussi contre le robot']];
-   var LVINFO = { 1: ['I', 'Débutant', 'Joue presque au hasard. Parfait pour apprendre les déplacements.'], 2: ['II', 'Apprenti', 'Regarde un coup devant lui. Laisse parfois traîner une pièce.'],
-@@ -383,5 +383,6 @@
-   function wantFocus() {
--    var m = settings.autorot; if (!cur || !cur.g || cur.puzzle) return null;
--    return (m === 'always' || (m === 'two' && settings.mode === 'two')) ? (cur.g.s.w ? 'w' : 'b') : null;
-+    var m = settings.autorot; if (!cur || !cur.g || cur.puzzle || faceNow()) return null;
-+    return (m === 'always' || ((m === 'two' || m === 'turn') && settings.mode === 'two')) ? (cur.g.s.w ? 'w' : 'b') : null;
-   }
-+  function faceNow() { return !!(settings.autorot === 'two' && settings.mode === 'two' && cur && cur.g && !cur.puzzle && view && view.kind === '3d' && view.setFace); }
-   function draw() {
-@@ -390,3 +391,4 @@
-     if (cur.sel != null) targets = g.legalMoves.filter(function (m) { return m.f === cur.sel; }).map(function (m) { return { t: m.t, cap: !!m.x }; });
--    var foc = wantFocus(), flip = flipNow();
-+    var foc = wantFocus(), flip = flipNow(), face = faceNow();
-+    if (view.setFace) view.setFace(face);
-     if (foc && view.kind === '2d') flip = foc === 'b';
-@@ -404,3 +406,3 @@
-       var foc = wantFocus(), botW = foc ? foc === 'w' : !cur.lastFlip, W = [wn, s.w && !g.over], B = [bn, !s.w && !g.over], tp = botW ? B : W, bt = botW ? W : B;
--      pT.className = 'gname' + (tp[1] ? ' act' : ''); pB.className = 'gname' + (bt[1] ? ' act' : '');
-+      pT.className = 'gname' + (tp[1] ? ' act' : '') + (faceNow() ? ' flipt' : ''); pB.className = 'gname' + (bt[1] ? ' act' : '');
-       pT.innerHTML = '<i></i>' + esc(tp[0]) + '<small>' + (botW ? 'Noirs' : 'Blancs') + '</small>'; pB.innerHTML = '<i></i>' + esc(bt[0]) + '<small>' + (botW ? 'Blancs' : 'Noirs') + '</small>';
 --- a/js/ui/view3d.js
 +++ b/js/ui/view3d.js
-@@ -3,2 +3,3 @@
-   var T = window.THREE; if (!T) return;
-+  var FACE_H = 1.2, FACE_FOV = 40;
-   function xz(sq) { return { x: (sq & 7) - 3.5, z: (sq >> 3) - 3.5 }; }
-@@ -37,6 +38,6 @@
+@@ -37,7 +37,8 @@
      var cv = document.createElement('canvas'); cv.id = 'cv3d'; host.appendChild(cv); this.cv = cv;
 -    var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
 +    var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setClearColor(0x000000, 0);
      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.type = T.PCFSoftShadowMap;
 -    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = new T.Color(0x07040c); this.scene.fog = new T.FogExp2(0x07040c, .035);
--    this.cam = new T.PerspectiveCamera(40, 1, .1, 100);
 +    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = null; this.scene.fog = new T.FogExp2(0x07040c, .035);
-+    this.cam = new T.PerspectiveCamera(40, 1, .1, 100); this.cam2 = new T.PerspectiveCamera(40, 1, .1, 100); this.cam2.up.set(0, -1, 0); this.face = false;
-     this.az = 0; this.el = 0.95; this.dist = 13.4; this.flip = false;
+     this.cam = new T.PerspectiveCamera(40, 1, .1, 100);
+-    this.az = 0; this.el = 0.95; this.dist = 13.4; this.flip = false;
++    /* vue de départ presque d'en haut : l'échiquier remplit toute la largeur de l'écran, comme en 2D (les 8 cases touchent les bords) */
++    this.az = 0; this.el = 1.32; this.dist = 4 / (.93 * Math.tan(Math.PI / 9)) + 4 * Math.cos(this.el); this.flip = false;
+     this.amb = new T.AmbientLight(0xb8a8d8, .32); this.scene.add(this.amb);
 @@ -84,3 +85,3 @@
      }
 -    var floor = new T.Mesh(new T.CircleGeometry(40, 32), new T.MeshStandardMaterial({ color: 0x0d0912, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.62; this.scene.add(floor);
 +    var floor = new T.Mesh(new T.CircleGeometry(40, 32), new T.ShadowMaterial({ opacity: .4 })); floor.receiveShadow = true; floor.rotation.x = -Math.PI / 2; floor.position.y = -.62; this.scene.add(floor);
      // bougies sur des crânes, aux 4 coins
-@@ -127,4 +128,6 @@
-   View3D.prototype.pick = function (cx, cy) {
--    var r = this.cv.getBoundingClientRect(), v = new T.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
--    this.ray.setFromCamera(v, this.cam);
-+    var r = this.cv.getBoundingClientRect(), cam = this.cam, ny = (cy - r.top) / r.height;
-+    if (this.face) { if (ny < .5) { cam = this.cam2; ny = ny * 2; } else ny = (ny - .5) * 2; }
-+    var v = new T.Vector2((cx - r.left) / r.width * 2 - 1, -ny * 2 + 1);
-+    this.ray.setFromCamera(v, cam);
-     var hits = this.ray.intersectObjects(this.pg.children.concat(this.sqs), true), i, o;
-@@ -136,5 +139,6 @@
-   };
--  View3D.prototype.screenOf = function (sq) {
--    var p = xz(sq), v = new T.Vector3(p.x, .3, p.z).project(this.cam), r = this.cv.getBoundingClientRect();
--    return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
-+  View3D.prototype.screenOf = function (sq, top) {
-+    var p = xz(sq), v = new T.Vector3(p.x, .3, p.z).project(top ? this.cam2 : this.cam), r = this.cv.getBoundingClientRect(), y = (1 - v.y) / 2;
-+    if (this.face) y = top ? y / 2 : .5 + y / 2;
-+    return [r.left + (v.x + 1) / 2 * r.width, r.top + y * r.height];
-   };
-@@ -142,4 +146,9 @@
-   View3D.prototype.resize = function () {
--    var w = this.host.clientWidth || 400; this.r.setSize(w, w, false); this.cam.aspect = 1; this.cam.updateProjectionMatrix(); this.dirty = true;
-+    var w = this.host.clientWidth || 400, h = this.face ? Math.round(w * FACE_H) : w, hh = this.face ? h / 2 : h;
-+    this.cw = w; this.ch = h; this.r.setSize(w, h, false); this.cv.style.aspectRatio = this.face ? '1 / ' + FACE_H : '';
-+    this.cam.aspect = this.cam2.aspect = w / hh; this.cam.fov = this.cam2.fov = this.face ? FACE_FOV : 40;
-+    this.cam.updateProjectionMatrix(); this.cam2.updateProjectionMatrix(); this.dirty = true;
-   };
-+  /* face à face : deux vues dans le même canvas, la vue du haut est tournée de 180° pour le joueur d'en face */
-+  View3D.prototype.setFace = function (on) { on = !!on; if (on === this.face) return; this.face = on; this.resize(); };
-   View3D.prototype.place = function (g, sq) { var p = xz(sq); g.position.set(p.x, 0, p.z); };
-@@ -265,5 +274,17 @@
-     this.amb.intensity = amb;
--    var c = this.cam, d = this.dist;
-+    var c = this.cam, d = this.face ? this.dist * .9 : this.dist;
-     c.position.set(Math.sin(this.az) * Math.cos(this.el) * d * -1 + (Math.random() - .5) * shake, Math.sin(this.el) * d + (Math.random() - .5) * shake, Math.cos(this.az) * Math.cos(this.el) * d);
--    c.lookAt(0, 0, 0); this.r.render(this.scene, c); this.dirty = false;
-+    var jx = (Math.random() - .5) * shake, jy = (Math.random() - .5) * shake;
-+    if (this.face) {
-+      var r2 = this.r, w2 = this.cw, h2 = this.ch / 2, cs = Math.cos(this.el) * d, sy = Math.sin(this.el) * d, c2 = this.cam2;
-+      c.position.set(jx, sy + jy, cs); c.lookAt(0, 0, 0); c2.position.set(jx, sy + jy, -cs); c2.lookAt(0, 0, 0);
-+      r2.setScissorTest(true);
-+      r2.setViewport(0, h2, w2, h2); r2.setScissor(0, h2, w2, h2); r2.render(this.scene, c2);
-+      r2.shadowMap.autoUpdate = false; r2.setViewport(0, 0, w2, h2); r2.setScissor(0, 0, w2, h2); r2.render(this.scene, c); r2.shadowMap.autoUpdate = true;
-+      this._sc = true;
-+    } else {
-+      if (this._sc) { this._sc = false; this.r.setScissorTest(false); this.r.setViewport(0, 0, this.cw, this.ch); }
-+      c.lookAt(0, 0, 0); this.r.render(this.scene, c);
-+    }
-+    this.dirty = false;
-   };
+@@ -116,5 +117,5 @@
+       var p = ptr[e.pointerId]; if (!p) return;
+-      if (cnt() === 1) { var dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { self.rot = null; self.az -= dx * .008; self.el = Math.max(.35, Math.min(1.4, self.el + dy * .006)); self.dirty = true; } }
++      if (cnt() === 1) { var dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { self.rot = null; self.az -= dx * .008; self.el = Math.max(.35, Math.min(1.5, self.el + dy * .006)); self.dirty = true; } }
+       p.x = e.clientX; p.y = e.clientY;
+-      if (cnt() === 2) { var a = Object.keys(ptr).map(function (k) { return ptr[k]; }); var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); self.dist = Math.max(8, Math.min(16, startDist * startD / Math.max(d, 1))); moved = 99; self.dirty = true; }
++      if (cnt() === 2) { var a = Object.keys(ptr).map(function (k) { return ptr[k]; }); var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); self.dist = Math.max(6, Math.min(18, startDist * startD / Math.max(d, 1))); moved = 99; self.dirty = true; }
+     });
