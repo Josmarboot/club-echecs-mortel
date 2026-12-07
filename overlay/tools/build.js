@@ -2,7 +2,7 @@
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 function rd(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
 var order = ['js/engine/engine.js', 'js/engine/strong.js', 'js/game/state.js', 'js/game/controller.js', 'js/learn/solver.js', 'js/coach/analyze.js', 'js/coach/explain.js',
-  'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voicemgr.js', 'js/audio/cast.js', 'js/audio/cast-lines.js', 'js/audio/narrator.js', 'js/audio/voicefx.js', 'js/audio/voice.js', 'js/ui/view2d.js'];
+  'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voicemgr.js', 'js/audio/cast.js', 'js/audio/cast-lines.js', 'js/audio/narrator.js', 'js/audio/voicefx.js', 'js/audio/voice.js', 'js/audio/hub.js', 'js/audio/catalog.js', 'js/ui/view2d.js'];
 var with3d = fs.existsSync(path.join(root, 'js/ui/view3d.js')) && process.argv.indexOf('--no3d') < 0;
 if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/view3d.js', 'js/ui/themes.js');
 order.push('js/ui/impact.js', 'js/ui/moveanim.js', 'js/ui/fx.js', 'js/ui/app.js');
@@ -34,11 +34,24 @@ function voiceAssets(dir, prefix, out) {
   fs.readdirSync(dir).sort().forEach(function (name) {
     var file = path.join(dir, name), rel = prefix ? prefix + '/' + name : name, stat = fs.statSync(file);
     if (stat.isDirectory()) voiceAssets(file, rel, out);
-    else if (/\.wav$/i.test(name)) out[rel.replace(/\.wav$/i, '')] = 'data:audio/wav;base64,' + fs.readFileSync(file).toString('base64');
+    else if (/\.(wav|mp3)$/i.test(name)) {
+      var mp3 = /\.mp3$/i.test(name), id = rel.replace(/\.(wav|mp3)$/i, ''), mime = mp3 ? 'mpeg' : 'wav';
+      out[id] = 'data:audio/' + mime + ';base64,' + fs.readFileSync(file).toString('base64');
+    }
   });
   return out;
 }
 var VOICE_ASSETS = voiceAssets(path.join(root, 'assets', 'voix'), '', {});
+/* Les voix par personnage résident sous assets/audio/voices/<personnage>/<langue>/.
+   Le registre de répliques utilise des clés globales <langue>/<id-de-réplique>. */
+var modernVoices = path.join(root, 'assets', 'audio', 'voices');
+if (fs.existsSync(modernVoices)) fs.readdirSync(modernVoices).sort().forEach(function (character) {
+  var characterDir = path.join(modernVoices, character);
+  if (!fs.statSync(characterDir).isDirectory()) return;
+  fs.readdirSync(characterDir).sort().forEach(function (lang) {
+    if (/^(fr|en)$/i.test(lang)) voiceAssets(path.join(characterDir, lang), lang.toLowerCase(), VOICE_ASSETS);
+  });
+});
 console.log('voix embarquées', Object.keys(VOICE_ASSETS).length);
 var puzList = JSON.parse(rd('js/learn/puzzles.json'));
 if (fs.existsSync(path.join(root, 'js/learn/puzzles-extra.json'))) puzList = puzList.concat(JSON.parse(rd('js/learn/puzzles-extra.json')));

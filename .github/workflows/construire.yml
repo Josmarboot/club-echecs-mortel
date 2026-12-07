@@ -34,6 +34,12 @@ jobs:
           node test/perft.js
           node test/coach.test.js
           node test/strong.test.js
+          node test/audio-hub.test.js
+          node test/audio-catalog.test.js
+          node test/audio-file.test.js
+          node test/shadow-voice-integration.test.js
+          node test/observer-voice-integration.test.js
+          node test/audio-watchdog.test.js
       - name: Construire le jeu à partir des sources
         run: |
           mkdir game

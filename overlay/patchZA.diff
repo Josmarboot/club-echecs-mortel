@@ -1,0 +1,276 @@
+--- a/js/audio/music.js
++++ b/js/audio/music.js
+@@ -4 +4 @@
+-  var ctx = null, out = null, delay = null, bus = null, unlocked = false, enabled = true, vol = 0.4, cur = null, wanted = null, timer = null, nextBar = 0, barIdx = 0, played = [], duckG = null;
++  var ctx = null, out = null, delay = null, bus = null, unlocked = false, enabled = true, paused = false, vol = 0.4, cur = null, wanted = null, timer = null, nextBar = 0, barIdx = 0, played = [], duckG = null;
+@@ -6 +6,2 @@
+-    if (ctx) return ctx;
++    if (ctx && ctx.state !== 'closed') return ctx;
++    ctx = out = delay = bus = duckG = null;
+@@ -96 +97 @@
+-    var c = ensure(); if (!c || !unlocked || !enabled) return;
++    var c = ensure(); if (!c || !unlocked || !enabled || paused) return;
+@@ -106,2 +107,4 @@
+-    stop: function () { wanted = null; halt(); },
+-    setEnabled: function (b) { enabled = !!b; if (!b) halt(); else if (wanted) start(wanted); },
++    stop: function () { wanted = null; paused = false; halt(); },
++    pause: function () { if (paused) return; paused = true; if (ctx && ctx.state === 'running') { try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } },
++    resume: function () { if (!paused) return; paused = false; if (!enabled || !wanted) return; var c = ensure(); if (c && c.state === 'suspended') { try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } if (!cur) start(wanted); },
++    setEnabled: function (b) { enabled = !!b; if (!b) halt(); else if (wanted && !paused) start(wanted); },
+@@ -111 +114 @@
+-    state: function () { return { track: cur, ctx: ctx ? ctx.state : 'aucun', enabled: enabled, unlocked: unlocked }; }
++    state: function () { return { track: cur, ctx: ctx ? ctx.state : 'aucun', enabled: enabled, unlocked: unlocked, paused: paused }; }
+--- a/js/audio/sfx.js
++++ b/js/audio/sfx.js
+@@ -3 +3 @@
+-  var ctx = null, master = null, noiseBuf = null, unlocked = false, enabled = true, vol = 0.7;
++  var ctx = null, master = null, noiseBuf = null, unlocked = false, enabled = true, paused = false, vol = 0.7, delayed = [];
+@@ -6 +6,2 @@
+-    if (ctx) return ctx;
++    if (ctx && ctx.state !== 'closed') return ctx;
++    ctx = master = noiseBuf = null;
+@@ -38,0 +40 @@
++  function later(fn, ms) { var id = setTimeout(function () { delayed = delayed.filter(function (x) { return x !== id; }); fn(); }, ms); delayed.push(id); return id; }
+@@ -58,5 +60,5 @@
+-    matB: function () { [0, .3].forEach(function (d, i) { noise(d, .2, .7, 5200, .8); tone(2400 + i * 700, d + .03, .7, 'sine', .16, 1900 + i * 500); tone(3300 + i * 600, d + .03, .5, 'sine', .08); }); setTimeout(function () { SOUNDS.cloche(); }, 650); },
+-    matN: function () { var i, t; for (i = 0; i < 10; i++) { t = i * .12 - i * i * .004; noise(t, .08, .55, 320, 1); tone(95, t, .09, 'sine', .45, 60); } tone(620, .45, .9, 'sawtooth', .22, 1150); tone(1150, .95, .6, 'sawtooth', .16, 430); setTimeout(function () { SOUNDS.tonnerre(); }, 1100); },
+-    matR: function () { noise(0, 1.5, .9, 180, .5); noise(0, .7, .8, 900, .7); tone(45, 0, 1.4, 'sine', .9, 26); [1, 1.3, 1.6, 1.9, 2.2].forEach(function (d) { noise(d, .12, .3, 700 + Math.random() * 900, 1); tone(120, d, .1, 'sine', .2, 70); }); setTimeout(function () { SOUNDS.cloche(); }, 900); },
+-    matP: function () { [0, .4, .8].forEach(function (d) { tone(120, d, .4, 'sine', .85, 42); noise(d, .15, .55, 220, 1); }); tone(90, 1.4, .8, 'sine', 1, 30); noise(1.4, .5, .8, 300, .6); setTimeout(function () { SOUNDS.cloche(); }, 1500); },
+-    matQ: function () { [220, 261.6, 329.6, 440, 110].forEach(function (f) { tone(f, 0, 2.8, 'sawtooth', .07, f * 1.01); }); [0, .15, .4].forEach(function (d) { noise(d, .3, .8, 3200, .5); }); SOUNDS.tonnerre(); setTimeout(function () { SOUNDS.cloche(); }, 500); },
++    matB: function () { [0, .3].forEach(function (d, i) { noise(d, .2, .7, 5200, .8); tone(2400 + i * 700, d + .03, .7, 'sine', .16, 1900 + i * 500); tone(3300 + i * 600, d + .03, .5, 'sine', .08); }); later(function () { SOUNDS.cloche(); }, 650); },
++    matN: function () { var i, t; for (i = 0; i < 10; i++) { t = i * .12 - i * i * .004; noise(t, .08, .55, 320, 1); tone(95, t, .09, 'sine', .45, 60); } tone(620, .45, .9, 'sawtooth', .22, 1150); tone(1150, .95, .6, 'sawtooth', .16, 430); later(function () { SOUNDS.tonnerre(); }, 1100); },
++    matR: function () { noise(0, 1.5, .9, 180, .5); noise(0, .7, .8, 900, .7); tone(45, 0, 1.4, 'sine', .9, 26); [1, 1.3, 1.6, 1.9, 2.2].forEach(function (d) { noise(d, .12, .3, 700 + Math.random() * 900, 1); tone(120, d, .1, 'sine', .2, 70); }); later(function () { SOUNDS.cloche(); }, 900); },
++    matP: function () { [0, .4, .8].forEach(function (d) { tone(120, d, .4, 'sine', .85, 42); noise(d, .15, .55, 220, 1); }); tone(90, 1.4, .8, 'sine', 1, 30); noise(1.4, .5, .8, 300, .6); later(function () { SOUNDS.cloche(); }, 1500); },
++    matQ: function () { [220, 261.6, 329.6, 440, 110].forEach(function (f) { tone(f, 0, 2.8, 'sawtooth', .07, f * 1.01); }); [0, .15, .4].forEach(function (d) { noise(d, .3, .8, 3200, .5); }); SOUNDS.tonnerre(); later(function () { SOUNDS.cloche(); }, 500); },
+@@ -64 +66 @@
+-    matscene: function () { SOUNDS.tonnerre(); setTimeout(function () { SOUNDS.cloche(); }, 350); setTimeout(function () { SOUNDS.coeur(); }, 1400); setTimeout(function () { SOUNDS.coeur(); }, 2200); }
++    matscene: function () { SOUNDS.tonnerre(); later(function () { SOUNDS.cloche(); }, 350); later(function () { SOUNDS.coeur(); }, 1400); later(function () { SOUNDS.coeur(); }, 2200); }
+@@ -68 +70 @@
+-    if (!enabled || !unlocked || !SOUNDS[name]) return false;
++    if (!enabled || !unlocked || paused || !SOUNDS[name]) return false;
+@@ -76 +78 @@
+-    if (!on) { if (amb) { try { amb.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); var a = amb; setTimeout(function () { try { a.o1.stop(); a.o2.stop(); a.src.stop(); } catch (e) {} }, 1500); } catch (e) {} clearInterval(amb && amb.iv); amb = null; } return; }
++    if (!on) { if (amb) { try { amb.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); var a = amb; setTimeout(function () { try { a.o1.stop(); a.o2.stop(); a.src.stop(); if (a.lfo) a.lfo.stop(); } catch (e) {} }, 1500); } catch (e) {} clearInterval(amb && amb.iv); amb = null; } return; }
+@@ -87 +89 @@
+-    amb = { g: g, o1: o1, o2: o2, src: src, iv: setInterval(function () { if (enabled && ctx) tone(1200 + Math.random() * 600, 0, 0.25, 'sine', 0.05, 500); }, 7000) };
++    amb = { g: g, o1: o1, o2: o2, src: src, lfo: lfo, iv: setInterval(function () { if (enabled && ctx) tone(1200 + Math.random() * 600, 0, 0.25, 'sine', 0.05, 500); }, 7000) };
+@@ -100,0 +103,10 @@
++  function stopAll() {
++    delayed.slice().forEach(function (id) { clearTimeout(id); }); delayed = [];
++    ambience(false);
++    if (ctx && master) {
++      var old = master; try { old.disconnect(); } catch (e) {}
++      try { master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination); } catch (e) { master = old; }
++    }
++  }
++  function pause() { if (paused) return; paused = true; delayed.slice().forEach(function (id) { clearTimeout(id); }); delayed = []; if (amb && amb.iv) { clearInterval(amb.iv); amb.iv = null; } if (ctx && ctx.state === 'running') { try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } }
++  function resume() { if (!paused) return; paused = false; if (ctx && ctx.state === 'suspended') { try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } if (amb && !amb.iv) amb.iv = setInterval(function () { if (enabled && ctx && !paused) tone(1200 + Math.random() * 600, 0, 0.25, 'sine', 0.05, 500); }, 7000); }
+@@ -103,3 +115,3 @@
+-    ambience: ambience, state: function () { return { ctx: ctx ? ctx.state : 'aucun', unlocked: unlocked, enabled: enabled }; },
+-    unlock: unlock, play: play, names: Object.keys(SOUNDS), played: played,
+-    setEnabled: function (b) { enabled = !!b; if (!b) ambience(false); }, isEnabled: function () { return enabled; },
++    ambience: ambience, state: function () { return { ctx: ctx ? ctx.state : 'aucun', unlocked: unlocked, enabled: enabled, paused: paused, ambience: !!amb }; },
++    unlock: unlock, play: play, stopAll: stopAll, pause: pause, resume: resume, names: Object.keys(SOUNDS), played: played,
++    setEnabled: function (b) { enabled = !!b; if (!b) stopAll(); }, isEnabled: function () { return enabled; },
+--- a/js/audio/voicemgr.js
++++ b/js/audio/voicemgr.js
+@@ -11 +11 @@
+-  var ctx = null, bus = null, fxIn = null, bufCache = {}, loading = {}; var fxHook = null;
++  var ctx = null, bus = null, fxIn = null, bufCache = {}, loading = {}; var fxHook = null, paused = false;
+@@ -32 +32,2 @@
+-    if (ctx) return ctx;
++    if (ctx && ctx.state !== 'closed') return ctx;
++    ctx = bus = fxIn = null;
+@@ -59 +60 @@
+-    if (/^data:audio\/wav;base64,/i.test(url)) {
++    if (/^data:audio\/(?:wav|mpeg);base64,/i.test(url)) {
+@@ -148,0 +150,6 @@
++  function armWatchdog(job) {
++    clearTimeout(job._wd);
++    var wait = job._remaining == null ? (job.timeout || estimate(job)) : job._remaining;
++    job._remaining = null; job._deadline = now() + wait;
++    job._wd = setTimeout(function () { if (current === job) { counts.watchdog++; try { if (job._h) job._h.stop(); } catch (e) {} finish(job, 'garde-fou'); } }, wait);
++  }
+@@ -160 +167 @@
+-    if (current || !cfg.enabled) return;
++    if (current || !cfg.enabled || paused) return;
+@@ -181,2 +188 @@
+-    clearTimeout(job._wd);
+-    job._wd = setTimeout(function () { if (!closed) { closed = true; counts.watchdog++; try { if (job._h) job._h.stop(); } catch (e) {} finish(job, 'garde-fou'); } }, job.timeout || estimate(job));
++    armWatchdog(job);
+@@ -230,0 +237,14 @@
++  function pause() {
++    if (paused) return; paused = true;
++    if (current && current._wd) { current._remaining = Math.max(0, (current._deadline || now()) - now()); clearTimeout(current._wd); current._wd = null; }
++    if (current && current._backend === 'native') stopCurrent('pause : la synthèse native ne peut pas reprendre au milieu d’une phrase');
++    if (current && current._backend === 'web' && synth && synth.pause) { try { synth.pause(); } catch (e) {} }
++    if (ctx && ctx.state === 'running') { try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
++  }
++  function resume() {
++    if (!paused) return; paused = false;
++    if (synth && synth.resume) { try { synth.resume(); } catch (e) {} }
++    if (ctx && ctx.state === 'suspended') { try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
++    if (current && current._remaining != null) armWatchdog(current);
++    clearTimeout(timerGap); soon();
++  }
+@@ -238 +258 @@
+-    speak: speak, stop: stop, unlock: unlock, on: on, preload: preload,
++    speak: speak, stop: stop, unlock: unlock, pause: pause, resume: resume, on: on, preload: preload,
+@@ -257 +277 @@
+-      return { enabled: cfg.enabled, volume: cfg.volume, lang: cfg.lang, unlocked: unlocked, playing: current ? { id: current.id, line: current.line || null, source: current.source, backend: current._backend, priority: current.priority } : null, queued: queue.length, counts: Object.assign({}, counts), backends: inf, order: order.slice() };
++      return { enabled: cfg.enabled, volume: cfg.volume, lang: cfg.lang, unlocked: unlocked, paused: paused, playing: current ? { id: current.id, line: current.line || null, source: current.source, backend: current._backend, priority: current.priority } : null, queued: queue.length, counts: Object.assign({}, counts), backends: inf, order: order.slice() };
+--- a/js/audio/voicefx.js
++++ b/js/audio/voicefx.js
+@@ -80 +80 @@
+-    if (cfg.duck > 0 && C.Music && C.Music.duck) { try { C.Music.duck(dur + 0.35, duckLevel); } catch (e) {} }
++    if (cfg.duck > 0 && C.Audio && C.Audio.duck) { try { C.Audio.duck(dur + 0.35, duckLevel); } catch (e) {} }
+@@ -100 +100 @@
+-    if (cfg.duck > 0 && C.Music && C.Music.duck) { try { C.Music.duck(est + 0.6, Math.max(0.12, 0.42 - sw * 0.2)); } catch (e) {} }
++    if (cfg.duck > 0 && C.Audio && C.Audio.duck) { try { C.Audio.duck(est + 0.6, Math.max(0.12, 0.42 - sw * 0.2)); } catch (e) {} }
+@@ -108 +108 @@
+-  function release(rec) { if (rec && rec.backend === 'file') return; stopPresence(0.7); if (C.Music && C.Music.unduck) { try { C.Music.unduck(); } catch (e) {} } }
++  function release(rec) { if (rec && rec.backend === 'file') return; stopPresence(0.7); if (C.Audio && C.Audio.unduck) { try { C.Audio.unduck(); } catch (e) {} } }
+--- a/js/audio/narrator.js
++++ b/js/audio/narrator.js
+@@ -92,2 +92,3 @@
+-    var id = M.speak({ line: line.id, voice: line.who, source: 'narration', priority: def.prio, interrupt: def.prio >= 7, maxAge: 7000, key: 'n:' + line.id,
+-      onstart: function () { if (G) G.lastAt = now(); }, onend: function () { if (G) G.lastAt = now(); } });
++    var job = { line: line.id, voice: line.who, source: 'narration', priority: def.prio, interrupt: def.prio >= 7, maxAge: 7000, key: 'n:' + line.id,
++      onstart: function () { if (G) G.lastAt = now(); }, onend: function () { if (G) G.lastAt = now(); } };
++    var id = C.Audio && C.Audio.speak ? C.Audio.speak(null, job) : M.speak(job);
+@@ -165 +166,2 @@
+-      return M.speak({ line: l.id, voice: id, source: 'preview', priority: 9, interrupt: true, supersede: true, lang: lang });
++      var job = { line: l.id, voice: id, source: 'preview', priority: 9, interrupt: true, supersede: true, lang: lang };
++      return C.Audio && C.Audio.speak ? C.Audio.speak(null, job) : M.speak(job);
+--- a/js/audio/cast-lines.js
++++ b/js/audio/cast-lines.js
+@@ -15 +15,2 @@
+-      ['O', 'Soixante-quatre cases, trente-deux pièces, une seule vérité. Commençons.', 'Sixty-four squares, thirty-two pieces, one truth. Let us begin.']
++      ['O', 'Soixante-quatre cases, trente-deux pièces, une seule vérité. Commençons.', 'Sixty-four squares, thirty-two pieces, one truth. Let us begin.'],
++      ['S', 'Tu croyais contrôler cette partie, mais chaque mouvement révèle tes faiblesses. Je suis dans l\'ombre, j\'observe et je sais déjà comment cette histoire pourrait se terminer.', 'You thought you controlled this game, but every move reveals your weaknesses. I am in the shadows, watching, and I already know how this story could end.']
+@@ -130 +131,2 @@
+-      ['S', 'Il y avait une voix qui te disait non. Tu l\'as étouffée.', 'There was a voice telling you no. You silenced it.']
++      ['S', 'Il y avait une voix qui te disait non. Tu l\'as étouffée.', 'There was a voice telling you no. You silenced it.'],
++      ['O', 'Intéressant. Tu as déplacé cette pièce pour protéger ton roi. Mais as-tu seulement remarqué ce que tu viens d\'abandonner ? Chaque mouvement possède une conséquence et moi, je les vois toutes.', 'Interesting. You moved that piece to protect your king. But did you even notice what you just left undefended? Every move has a consequence, and I see them all.']
+--- a/js/ui/app.js
++++ b/js/ui/app.js
+@@ -4 +4 @@
+-  var root, view = null, cur = null, settings = { persona: 'maitre', sound: true, voice: true, level: 2, side: 'w', mode: 'bot', help: true, view: '2d', amb: true, music: true, mvol: 0.4, autorot: 'two' };
++  var root, view = null, cur = null, settings = { persona: 'maitre', sound: true, voice: true, level: 2, side: 'w', mode: 'bot', help: true, view: '2d', amb: true, music: true, mvol: 0.4, audio: { master: 1, effects: 0.7 }, autorot: 'two' };
+@@ -8,0 +9 @@
++  settings.audio = Object.assign({ master: 1, effects: 0.7 }, settings.audio || {});
+@@ -40,5 +41,5 @@
+-  function applyAudio() { C.Music.setEnabled(settings.sound && settings.music); C.Music.setVolume(settings.mvol); C.Sfx.setEnabled(settings.sound); C.Voice.setEnabled(settings.voice); C.Voice.setPersona(settings.persona);
+-    var n = settings.narr; C.VoiceMgr.setVolume(n.vol); C.VoiceMgr.setLang(n.lang); C.VoiceFx.configure({ duck: n.duck ? 1 : 0 }); C.VoiceFx.setEnabled(n.fx); C.Narrator.configure({ enabled: !!n.on, chars: n.chars, freq: n.freq }); C.Impact.configure(settings.imp); }
+-  function unlockAudio() { C.Sfx.unlock(); C.Voice.unlock(); C.VoiceMgr.unlock(); C.Music.unlock(); }
+-  function music(kind) { if (kind) C.Music.play(kind); else C.Music.stop(); }
+-  function ambience() { C.Sfx.ambience(settings.amb && settings.sound && !settings.music); }
++  function applyAudio() { var n = settings.narr; C.Audio.configure({ volumes: { master: settings.audio.master, voices: n.vol, music: settings.mvol, effects: settings.audio.effects }, enabled: { voices: !!(settings.voice || n.on), music: settings.sound && settings.music, effects: settings.sound }, language: n.lang }); C.Audio.configureCoach({ enabled: settings.voice, persona: settings.persona });
++    C.VoiceFx.configure({ duck: n.duck ? 1 : 0 }); C.VoiceFx.setEnabled(n.fx); C.Audio.narrate('configure', { enabled: !!n.on, chars: n.chars, freq: n.freq }); C.Impact.configure(settings.imp); }
++  function unlockAudio() { C.Audio.unlock(); }
++  function music(kind) { if (kind) C.Audio.playMusic(kind); else C.Audio.stopMusic(); }
++  function ambience() { C.Audio.ambience(settings.amb && settings.sound && !settings.music); }
+@@ -47 +48 @@
+-  function markMate(info) { if (cur) { cur.mateKind = mateKind(info); cur.mateFrom = info.m.t; } C.Music.duck(5); }
++  function markMate(info) { if (cur) { cur.mateKind = mateKind(info); cur.mateFrom = info.m.t; } C.Audio.duck(5); }
+@@ -52 +53 @@
+-  function say(text) { setCoach(text); C.Voice.say(text); }
++  function say(text) { setCoach(text); C.Audio.coach(text); }
+@@ -84 +85 @@
+-    destroyGame(); C.Sfx.ambience(false); music(null);
++    destroyGame(); C.Audio.ambience(false); music(null);
+@@ -103,4 +104,4 @@
+-    $('#bSnd').onclick = function () { settings.sound = !settings.sound; applyAudio(); saveSet(); this.innerHTML = settings.sound ? IC.vol : IC.mute; if (settings.sound) { unlockAudio(); C.Sfx.play('clic'); } };
+-    $('#bCourse').onclick = function () { unlockAudio(); C.Sfx.play('clic'); courseHome(); };
+-    $('#bPlay').onclick = function () { unlockAudio(); C.Sfx.play('clic'); setup(); };
+-    $('#bLearn').onclick = function () { unlockAudio(); C.Sfx.play('clic'); learn(); };
++    $('#bSnd').onclick = function () { settings.sound = !settings.sound; applyAudio(); saveSet(); this.innerHTML = settings.sound ? IC.vol : IC.mute; if (settings.sound) { unlockAudio(); C.Audio.effect('clic'); } };
++    $('#bCourse').onclick = function () { unlockAudio(); C.Audio.effect('clic'); courseHome(); };
++    $('#bPlay').onclick = function () { unlockAudio(); C.Audio.effect('clic'); setup(); };
++    $('#bLearn').onclick = function () { unlockAudio(); C.Audio.effect('clic'); learn(); };
+@@ -142 +143 @@
+-        box.dataset.v = b.dataset.v; C.Sfx.play('clic'); if (cb) cb(b.dataset.v);
++        box.dataset.v = b.dataset.v; C.Audio.effect('clic'); if (cb) cb(b.dataset.v);
+@@ -175 +176 @@
+-        C.Sfx.play('clic'); o.onPick(b.dataset.v); setTimeout(close, 180);
++        C.Audio.effect('clic'); o.onPick(b.dataset.v); setTimeout(close, 180);
+@@ -202 +203 @@
+-    Array.prototype.forEach.call(document.querySelectorAll('.vprev'), function (b) { b.onclick = function () { unlockAudio(); applyAudio(); C.Narrator.preview(b.dataset.c, n.lang); $('#vInfo').textContent = stat(); }; });
++    Array.prototype.forEach.call(document.querySelectorAll('.vprev'), function (b) { b.onclick = function () { unlockAudio(); applyAudio(); C.Audio.previewVoice(b.dataset.c, n.lang); $('#vInfo').textContent = stat(); }; });
+@@ -242,2 +243,2 @@
+-      unlockAudio(); C.Sfx.play('tonnerre'); C.Voice.say('Bonjour ! Je suis ton coach. Allons jouer aux échecs.');
+-      var st = C.Sfx.state(); $('#sInfo').textContent = 'Son : ' + (st.enabled ? 'activé' : 'coupé') + ' · moteur audio : ' + st.ctx + ' · voix : ' + (C.Voice.supported() ? (C.Voice.available() ? 'française trouvée' : 'aucune voix française trouvée') : 'non disponible sur cet appareil') + '. Si tu n\'entends rien : monte le volume média et coupe le mode silencieux.';
++      unlockAudio(); C.Audio.effect('tonnerre'); C.Audio.coach('Bonjour ! Je suis ton coach. Allons jouer aux échecs.');
++      var st = C.Audio.state().effects; $('#sInfo').textContent = 'Son : ' + (st.enabled ? 'activé' : 'coupé') + ' · moteur audio : ' + st.ctx + ' · voix : ' + (C.Voice.supported() ? (C.Voice.available() ? 'française trouvée' : 'aucune voix française trouvée') : 'non disponible sur cet appareil') + '. Si tu n\'entends rien : monte le volume média et coupe le mode silencieux.';
+@@ -264 +265 @@
+-      b.onclick = function () { Array.prototype.forEach.call(lvs.querySelectorAll('.lv'), function (o) { o.classList.toggle('on', o === b); }); lvs.dataset.v = b.dataset.v; C.Sfx.play('clic'); };
++      b.onclick = function () { Array.prototype.forEach.call(lvs.querySelectorAll('.lv'), function (o) { o.classList.toggle('on', o === b); }); lvs.dataset.v = b.dataset.v; C.Audio.effect('clic'); };
+@@ -272 +273 @@
+-  function destroyGame() { if (cur) { if (cur.ctl) cur.ctl.cancel(); if (view) view.destroy(); } cur = null; view = null; C.Voice.stop(); C.Narrator.stop(); }
++  function destroyGame() { if (cur) { if (cur.ctl) cur.ctl.cancel(); if (view) view.destroy(); } cur = null; view = null; C.Audio.stop('voices'); }
+@@ -350 +351 @@
+-      if (cur && cur.ctl) cur.ctl.cancel(); if (settings.mode === 'bot') C.Progress.recordGame(false); C.Sfx.play('defaite'); C.Narrator.resigned();
++      if (cur && cur.ctl) cur.ctl.cancel(); if (settings.mode === 'bot') C.Progress.recordGame(false); C.Audio.effect('defaite'); C.Audio.narrate('resigned');
+@@ -361 +362 @@
+-    C.Narrator.startGame({ mode: settings.mode, you: settings.mode === 'bot' ? settings.side : null });
++    C.Audio.narrate('startGame', { mode: settings.mode, you: settings.mode === 'bot' ? settings.side : null });
+@@ -363 +364 @@
+-      C.Sfx.play(sfxFor(info)); if (info.mate) { markMate(info); mateTitle(mateKind(info)); }
++      C.Audio.effect(sfxFor(info)); if (info.mate) { markMate(info); mateTitle(mateKind(info)); }
+@@ -366 +367 @@
+-      C.Narrator.onMove(info, f); C.Impact.onMove(info, f, actor);
++      C.Audio.narrate('onMove', info, f); C.Impact.onMove(info, f, actor);
+@@ -372 +373 @@
+-    g.on('end', function (o) { C.Narrator.onEnd(o || g.over, settings.mode === 'bot' ? settings.side : null); setTimeout(endGame, 3000); });
++    g.on('end', function (o) { C.Audio.narrate('onEnd', o || g.over, settings.mode === 'bot' ? settings.side : null); setTimeout(endGame, 3000); });
+@@ -433 +434 @@
+-    if (ownPiece(g, sq)) { cur.sel = sq; C.Sfx.play('clic'); } else { if (cur.sel != null) C.Sfx.play('refus'); cur.sel = null; }
++    if (ownPiece(g, sq)) { cur.sel = sq; C.Audio.effect('clic'); } else { if (cur.sel != null) C.Audio.effect('refus'); cur.sel = null; }
+@@ -447 +448 @@
+-      cur.warned = key; say(C.Explain.warnText(w, settings.persona) + ' Touche encore la case pour jouer quand même.'); C.Sfx.play('refus'); return;
++      cur.warned = key; say(C.Explain.warnText(w, settings.persona) + ' Touche encore la case pour jouer quand même.'); C.Audio.effect('refus'); return;
+@@ -449 +450 @@
+-    if (w && cur.warned === key) C.Narrator.event('ignored_warning');
++    if (w && cur.warned === key) C.Audio.narrate('event', 'ignored_warning');
+@@ -462 +463 @@
+-    if (o.t !== 'mat') C.Sfx.play(snd); C.Voice.say(txt);
++    if (o.t !== 'mat') C.Audio.effect(snd); C.Audio.coach(txt);
+@@ -485 +486 @@
+-    C.Voice.say(t.text);
++    C.Audio.coach(t.text);
+@@ -520 +521 @@
+-    if (ownPiece(g, sq)) { cur.sel = sq; C.Sfx.play('clic'); } else { cur.sel = null; }
++    if (ownPiece(g, sq)) { cur.sel = sq; C.Audio.effect('clic'); } else { cur.sel = null; }
+@@ -526,2 +527,2 @@
+-    if (!r.ok) { C.Sfx.play('rate'); say(r.text); drawPuzzle(); return; }
+-    C.Sfx.play(sfxFor(r.info)); if (r.info.mate) { markMate(r.info); mateTitle(mateKind(r.info)); } cur.anim = { f: m.f, t: m.t, x: m.x || null }; drawPuzzle();
++    if (!r.ok) { C.Audio.effect('rate'); say(r.text); drawPuzzle(); return; }
++    C.Audio.effect(sfxFor(r.info)); if (r.info.mate) { markMate(r.info); mateTitle(mateKind(r.info)); } cur.anim = { f: m.f, t: m.t, x: m.x || null }; drawPuzzle();
+@@ -530 +531 @@
+-      setTimeout(function () { C.Sfx.play(sfxFor(r.replyInfo)); cur.anim = { f: r.reply.f, t: r.reply.t, x: r.reply.x || null }; drawPuzzle(); cur.busy = false; C.Voice.say(r.text); }, 600);
++      setTimeout(function () { C.Audio.effect(sfxFor(r.replyInfo)); cur.anim = { f: r.reply.f, t: r.reply.t, x: r.reply.x || null }; drawPuzzle(); cur.busy = false; C.Audio.coach(r.text); }, 600);
+@@ -535,2 +536,2 @@
+-      if (!r.info.mate) C.Sfx.play('ok');
+-      if (res.gained) extra = ' +' + res.gained + ' XP.'; if (res.rankUp) { extra += ' Nouveau rang : ' + res.rankUp + ' !'; C.Sfx.play('rang'); }
++      if (!r.info.mate) C.Audio.effect('ok');
++      if (res.gained) extra = ' +' + res.gained + ' XP.'; if (res.rankUp) { extra += ' Nouveau rang : ' + res.rankUp + ' !'; C.Audio.effect('rang'); }
+@@ -546 +547 @@
+-    destroyGame(); C.Sfx.ambience(false); music('etude'); var P = C.Progress, chs = C.Course.CHAPTERS, nextI = -1;
++    destroyGame(); C.Audio.ambience(false); music('etude'); var P = C.Progress, chs = C.Course.CHAPTERS, nextI = -1;
+@@ -586 +587 @@
+-    if (!st) { var gx = C.Progress.chapterDone(ch.id); C.Sfx.play('rang'); show('<div class="card"><h2>Chapitre terminé ! 🎉</h2><p>' + esc(ch.title) + (gx ? ' · +' + gx + ' XP' : '') + '</p></div><div class="row"><button class="btn gold" id="cNext">' + (C.Course.CHAPTERS[ci + 1] ? 'Chapitre suivant ▶' : 'Terminer') + '</button><button class="btn alt" id="cList">Parcours</button></div>'); $('#cList').onclick = courseHome; $('#cNext').onclick = function () { if (C.Course.CHAPTERS[ci + 1]) courseStep(ci + 1, 0); else courseHome(); }; C.Voice.say('Chapitre terminé. Bravo !'); return; }
++    if (!st) { var gx = C.Progress.chapterDone(ch.id); C.Audio.effect('rang'); show('<div class="card"><h2>Chapitre terminé ! 🎉</h2><p>' + esc(ch.title) + (gx ? ' · +' + gx + ' XP' : '') + '</p></div><div class="row"><button class="btn gold" id="cNext">' + (C.Course.CHAPTERS[ci + 1] ? 'Chapitre suivant ▶' : 'Terminer') + '</button><button class="btn alt" id="cList">Parcours</button></div>'); $('#cList').onclick = courseHome; $('#cNext').onclick = function () { if (C.Course.CHAPTERS[ci + 1]) courseStep(ci + 1, 0); else courseHome(); }; C.Audio.coach('Chapitre terminé. Bravo !'); return; }
+@@ -608 +609 @@
+-        C.Sfx.play(sfxFor(info)); if (info.mate) { markMate(info); mateTitle(mateKind(info)); }
++        C.Audio.effect(sfxFor(info)); if (info.mate) { markMate(info); mateTitle(mateKind(info)); }
+@@ -619 +620 @@
+-          var right = o[0] === truth; C.Sfx.play(right ? 'ok' : 'rate');
++          var right = o[0] === truth; C.Audio.effect(right ? 'ok' : 'rate');
+@@ -633,2 +634,2 @@
+-            if (kind !== st.want) { C.Sfx.play('rate'); cur.sel = null; say('C\'est une parade valable, mais ici je te demande de ' + Co.KIND[st.want] + '. Essaie encore.'); redrawStatic(); return; }
+-            var info = g2.play(m); C.Sfx.play(sfxFor(info)); cur.anim = { f: m.f, t: m.t, x: m.x || null }; cur.sel = null; redrawStatic();
++            if (kind !== st.want) { C.Audio.effect('rate'); cur.sel = null; say('C\'est une parade valable, mais ici je te demande de ' + Co.KIND[st.want] + '. Essaie encore.'); redrawStatic(); return; }
++            var info = g2.play(m); C.Audio.effect(sfxFor(info)); cur.anim = { f: m.f, t: m.t, x: m.x || null }; cur.sel = null; redrawStatic();
+@@ -638 +639 @@
+-        var p = g2.s.b[sq]; if (p && (p >= 'A' && p <= 'Z') === g2.s.w) { cur.sel = sq; C.Sfx.play('clic'); } else cur.sel = null;
++        var p = g2.s.b[sq]; if (p && (p >= 'A' && p <= 'Z') === g2.s.w) { cur.sel = sq; C.Audio.effect('clic'); } else cur.sel = null;
