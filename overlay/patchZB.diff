@@ -1,0 +1,127 @@
+--- a/js/ui/view2d.js
++++ b/js/ui/view2d.js
+@@ -1,5 +1,6 @@
+ /* Vue 2D du plateau : lit un état d'affichage (vs) et ne modifie jamais la partie. */
+ (function () {
++  /* Glyphes vectorisés par la police système : le mode 2D n’instancie jamais WebGL ni des sprites. */
+   var GLY = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' }, VS = '︎', FILES = 'abcdefgh';
+   var NAMES = { K: 'roi', Q: 'dame', R: 'tour', B: 'fou', N: 'cavalier', P: 'pion' };
+   function isW(p) { return p >= 'A' && p <= 'Z'; }
+@@ -20,7 +21,7 @@
+     this.el.addEventListener('click', this.handler);
+   }
+   View2D.prototype.render = function (vs) {
+-    var TH = window.Club.Themes, s = vs.s, b = s.b, html = '', dr, dc, i, mk = vs.mate >= 0 ? vs.mate + (vs.mateKind || 'K') : null, fresh = mk !== null && mk !== this.mateKey;
++    var s = vs.s, b = s.b, html = '', dr, dc, i, mk = vs.mate >= 0 ? vs.mate + (vs.mateKind || 'K') : null, fresh = mk !== null && mk !== this.mateKey;
+     for (dr = 0; dr < 8; dr++) for (dc = 0; dc < 8; dc++) {
+       var r = vs.flip ? 7 - dr : dr, c = vs.flip ? 7 - dc : dc, sq = r * 8 + c, p = b[sq];
+       var cls = 'sq ' + (((r + c) % 2 === 0) ? 'l' : 'd');
+@@ -35,9 +36,8 @@
+       if (dc === 0) html += '<span class="co r">' + (8 - r) + '</span>';
+       if (dr === 7) html += '<span class="co f">' + FILES[c] + '</span>';
+       if (p) {
+-        var sp = TH && TH.sprite ? TH.sprite(p) : null, jmp = fresh && vs.mateFrom === sq ? ' jump' : '';
+-        if (sp) html += '<span class="pc sp ' + (isW(p) ? 'w' : 'b') + jmp + ((p === 'N' || p === 'n') && c < 4 ? ' fl' : '') + '" data-pc="' + sq + '"><img src="' + sp + '" alt="" draggable="false"></span>';
+-        else html += '<span class="pc ' + (isW(p) ? 'w' : 'b') + jmp + '" data-pc="' + sq + '">' + GLY[p.toUpperCase()] + VS + '</span>';
++        var jmp = fresh && vs.mateFrom === sq ? ' jump' : '';
++        html += '<span class="pc ' + (isW(p) ? 'w' : 'b') + jmp + '" data-pc="' + sq + '">' + GLY[p.toUpperCase()] + VS + '</span>';
+       }
+       if (fresh && vs.mate === sq) html += '<i class="fx k' + (vs.mateKind || 'K') + '"></i>';
+       html += '</div>';
+@@ -45,7 +45,7 @@
+     this.el.dataset.mk = vs.mate >= 0 ? (vs.mateKind || 'K') : '';
+     this.mateKey = mk;
+     this.el.innerHTML = html;
+-    this.el.classList.toggle('tx', !!(TH && TH.boardURL));
++    this.el.classList.toggle('tx', !!(window.Club.Themes && window.Club.Themes.boardURL));
+     this.el.classList.toggle('mated', vs.mate >= 0);
+     if (vs.anim) this.animate(vs);
+   };
+@@ -66,9 +66,8 @@
+     span.style.transform = 'translate(0,0)';
+     if (a.x) {
+       var cellEl = el.querySelector('[data-sq="' + a.t + '"]'), g = document.createElement('span');
+-      var TH = window.Club.Themes, gs = TH && TH.sprite ? TH.sprite(a.x) : null;
+-      g.className = 'pc ghost ' + (isW(a.x) ? 'w' : 'b') + (gs ? ' sp' : '');
+-      if (gs) g.innerHTML = '<img src="' + gs + '" alt="" draggable="false">'; else g.textContent = GLY[a.x.toUpperCase()] + VS;
++      g.className = 'pc ghost ' + (isW(a.x) ? 'w' : 'b');
++      g.textContent = GLY[a.x.toUpperCase()] + VS;
+       cellEl.appendChild(g);
+       setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 520);
+     }
+--- a/js/ui/pieces3d.js
++++ b/js/ui/pieces3d.js
+@@ -73,7 +73,9 @@
+     if (k === 'P') { add(g, ring(.14, .02), au, 0, .5, 0); beads(g, .165, .5, 14, .016, au); }
+     if (k === 'R') {
+       add(g, ring(.28, .022), au, 0, .76, 0); beads(g, .3, .76, 18, .02, au); add(g, ring(.26, .014), au, 0, .93, 0);
+-      for (i = 0; i < 6; i++) { a = i * Math.PI / 3; o = add(g, box(.1, .13, .1), m, Math.cos(a) * .27, 1.0, Math.sin(a) * .27); o.rotation.y = -a; }
++      /* Quatre créneaux carrés, comme une vraie tour fortifiée. */
++      for (i = 0; i < 4; i++) { a = i * Math.PI / 2; o = add(g, box(.14, .17, .14), m, Math.cos(a) * .24, 1.0, Math.sin(a) * .24); o.rotation.y = -a; }
++      add(g, box(.38, .045, .38), au, 0, .91, 0);
+       add(g, box(.07, .2, .02), mats.slit || (mats.slit = new T.MeshBasicMaterial({ color: 0x120a1c })), 0, .5, .2);
+     }
+     if (k === 'B') {
+@@ -95,6 +97,7 @@
+     }
+     if (k === 'N') {
+       var hg = new T.Group(); hg.rotation.y = white ? -Math.PI / 2 : Math.PI / 2; g.add(hg);
++      var neck = add(hg, G('neckN', function () { return new T.CylinderGeometry(.13, .2, .38, 12); }), m, .08, .47, 0); neck.rotation.z = -.22;
+       add(hg, knightHead(), m);
+       var eye = G('eye', function () { return new T.SphereGeometry(.03, 8, 8); }), dk = mats.eye || (mats.eye = new T.MeshBasicMaterial({ color: 0x120a1c }));
+       add(hg, eye, dk, -.16, 1.04, .125); add(hg, eye, dk, -.16, 1.04, -.125);
+@@ -102,6 +105,7 @@
+     }
+     g.traverse(function (x) { if (x.isMesh) { x.castShadow = true; } x.userData.piece = true; });
+     g.scale.setScalar(.92);
++    g.userData.idlePhase = Math.random() * Math.PI * 2;
+     return g;
+   }
+   window.Club = Object.assign(window.Club || {}, { Pieces3D: { build: build, mat: mat, setStyle: setStyle, styles: STYLES, style: function () { return curStyle; } } });
+--- a/js/ui/view3d.js
++++ b/js/ui/view3d.js
+@@ -35,9 +35,12 @@
+   function View3D(host, onSquare) {
+     this.kind = '3d'; this.host = host; this.onSquare = onSquare;
+     var cv = document.createElement('canvas'); cv.id = 'cv3d'; host.appendChild(cv); this.cv = cv;
+-    var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
++    var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
++    r.setClearColor(0x000000, 0);
++    if (window.ART && window.ART.accueil) host.style.backgroundImage = 'linear-gradient(rgba(8,5,14,.38),rgba(8,5,14,.76)),url(\"' + window.ART.accueil + '\")';
++    host.style.backgroundSize = 'cover'; host.style.backgroundPosition = 'center'; host.style.borderRadius = '12px'; host.style.overflow = 'hidden';
+     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.type = T.PCFSoftShadowMap;
+-    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = new T.Color(0x07040c); this.scene.fog = new T.FogExp2(0x07040c, .035);
++    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = null; this.scene.fog = new T.FogExp2(0x07040c, .035);
+     this.cam = new T.PerspectiveCamera(40, 1, .1, 100);
+     this.az = 0; this.el = 0.95; this.dist = 13.4; this.flip = false;
+     this.amb = new T.AmbientLight(0xb8a8d8, .32); this.scene.add(this.amb);
+@@ -233,8 +236,16 @@
+     this.anims = this.anims.filter(function (a) {
+       var k = Math.min(1, (now - a.t0) / a.dur), e = 1 - Math.pow(1 - k, 3);
+       a.g.position.x = a.f.x + (a.t.x - a.f.x) * e; a.g.position.z = a.f.z + (a.t.z - a.f.z) * e; a.g.position.y = Math.sin(k * Math.PI) * .6;
++      if (k >= 1) { a.g.position.y = 0; a.g.userData.idleStart = now; }
+       return k < 1;
+     });
++    var moving = this.anims.map(function (a) { return a.g; });
++    Object.keys(this.pieces).forEach(function (key) {
++      var p = self.pieces[key]; if (moving.indexOf(p) !== -1) return;
++      var q = now / 1000 + (p.userData.idlePhase || 0);
++      p.rotation.y = Math.sin(q * .55) * .026;
++      if (!self.mateFx) p.position.y = .018 + Math.sin(q * 1.25) * .018;
++    });
+     this.fx = this.fx.filter(function (f) {
+       var k = (now - f.t0) / 700, p = f.pts.geometry.attributes.position, i;
+       for (i = 0; i < f.vel.length; i++) { p.array[i * 3] += f.vel[i][0] * .033; p.array[i * 3 + 1] += (f.vel[i][1] - k * 4) * .033; p.array[i * 3 + 2] += f.vel[i][2] * .033; }
+--- a/css/style.css
++++ b/css/style.css
+@@ -77,3 +77,10 @@
+ .board[data-mk="R"].mated{animation:shake2 1.1s}
+ @keyframes shake2{0%,100%{transform:none}10%{transform:translate(-12px,6px)}25%{transform:translate(12px,-6px)}40%{transform:translate(-9px,-5px)}55%{transform:translate(8px,6px)}70%{transform:translate(-5px,3px)}}
+ #mateTitle small{display:block;font:italic 18px Georgia,serif;color:#ffd9d9;text-align:center;margin-top:8px;letter-spacing:.05em}
++
++/* En 2D, des glyphes plats lisibles (aucun sprite Three.js). */
++#board2d .pc{font-family:'Noto Sans Symbols 2','DejaVu Sans',serif;font-weight:400;font-synthesis:none;font-size:min(10.2vw,56px);transform:translateZ(0)}
++#board2d .pc.w{color:#f7f0df;-webkit-text-stroke:1px #30233a;text-shadow:0 1px 0 rgba(0,0,0,.45)}
++#board2d .pc.b{color:#25142f;-webkit-text-stroke:.4px #f0d78d;text-shadow:0 1px 0 rgba(255,255,255,.25)}
++#host:has(#cv3d){padding:5px;background:#100a16;box-shadow:0 18px 50px rgba(0,0,0,.42),0 0 24px rgba(163,18,47,.22)}
++#cv3d{border-color:#d5ad55;box-shadow:0 0 0 1px rgba(255,230,165,.32),inset 0 0 26px rgba(0,0,0,.25)}

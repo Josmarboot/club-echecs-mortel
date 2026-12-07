@@ -19,8 +19,9 @@
     if (d.ep) { d.capSq = a.t + (piece === 'P' ? 8 : -8); d.cap = 'P'; if (piece === 'P') d.cap = 'p'; else d.cap = 'P'; }
     else if (a.x) d.cap = a.x;
     d.promo = m && m.pr ? m.pr : null;
-    d.check = vs.checkSq >= 0 && !(vs.mate >= 0);
+    d.check = vs.checkSq >= 0;
     d.king = vs.checkSq;
+    d.attackers = d.check && Array.isArray(vs.checkAttackers) ? vs.checkAttackers.slice() : [];
     return d;
   }
   function power(cap) { var t = cap ? String(cap).toUpperCase() : ''; return t === 'Q' ? 3 : t === 'R' ? 2 : (t === 'B' || t === 'N') ? 1.4 : 1; }
@@ -76,7 +77,7 @@
   function after2d(v, vs) {
     var a = vs.anim; if (!a) return;
     injectCss();
-    var d = describe(a, vs), cell = v.el.clientWidth / 8, o = null, rec = { kind: '2d', castle: d.castle, check: d.check, cap: d.cap, promo: d.promo, ep: d.ep };
+    var d = describe(a, vs), cell = v.el.clientWidth / 8, o = null, rec = { kind: '2d', castle: d.castle, check: d.check, attackers: d.attackers.map(function(sq){return {sq:sq,type:vs.s.b[sq]&&vs.s.b[sq].toUpperCase()};}), cap: d.cap, promo: d.promo, ep: d.ep };
     if (!cell) return;
     function xy(sq) { var p = v.cellXY(sq, vs.flip); return { x: (p.x + .5) * cell, y: (p.y + .5) * cell }; }
     if (d.castle) { rec.rook = slide2(v, d.rt, d.rf, vs, .04); }
@@ -100,6 +101,7 @@
         }
         if (d.check) {
           var k = xy(d.king); ring2(o, k.x, k.y, '#ff2a2a', cell * .9, 2.8, .85); glow2(o, k.x, k.y, '#ff2a2a', cell * 1.7);
+          d.attackers.forEach(function(sq){ var piece=vs.s.b[sq], kind=piece&&piece.toUpperCase(), col={P:'#e9c46a',N:'#57c7ff',B:'#9e73ff',R:'#ff8a45',Q:'#ff315a'}[kind]||'#ff315a', axy=xy(sq); ring2(o,axy.x,axy.y,col,cell*(kind==='Q'?1.05:.68),kind==='N'?3.8:2.3,.9); glow2(o,axy.x,axy.y,col,cell*(kind==='Q'?1.5:1.05)); sparks2(o,axy.x,axy.y,kind==='N'?10:6,[col,'#fff1c4'],cell*.65,cell*.09,true); });
           var ks = v.el.querySelector('[data-pc="' + d.king + '"]'); if (ks) { ks.classList.add('mfx-throb'); setTimeout(function () { ks.classList.remove('mfx-throb'); }, 1600); }
           if (!d.cap) shake2(v, 2.5);
         }
@@ -152,7 +154,7 @@
   }
   function after3d(v, vs) {
     var a = vs.anim; if (!a || !v.pieces || !v.pieces[a.t] || !window.THREE) return;
-    var d = describe(a, vs), tp = xz(d.capSq), rec = { kind: '3d', castle: d.castle, check: d.check, cap: d.cap, promo: d.promo, ep: d.ep };
+    var d = describe(a, vs), tp = xz(d.capSq), rec = { kind: '3d', castle: d.castle, check: d.check, attackers: d.attackers.map(function(sq){return {sq:sq,type:vs.s.b[sq]&&vs.s.b[sq].toUpperCase()};}), cap: d.cap, promo: d.promo, ep: d.ep };
     if (d.castle && v.pieces[d.rt]) {
       var rg = v.pieces[d.rt], f = xz(d.rf), t = xz(d.rt);
       rg.position.set(f.x, 0, f.z); v.anims.push({ g: rg, f: f, t: t, t0: performance.now(), dur: 340 }); rec.rook = true;
@@ -165,9 +167,24 @@
         ring3(v, d.capSq, 0xff4a3d, 0, 3 + pw * 1.5, 650); shake3(v, .05 + pw * .035, 300 + pw * 80); rec.shards = Math.round(22 + pw * 14);
       }
       if (d.promo) { var q = xz(a.t); v.burst(q.x, q.z, 0xffd45a, 50, .15); ring3(v, a.t, 0xffd45a, 0, 7, 1000); column3(v, a.t, 0xffe49a); }
-      if (d.check) { var kp = xz(d.king); ring3(v, d.king, 0xff2a2a, 120, 8, 900); ring3(v, d.king, 0xff6a4a, 360, 6, 800); v.burst(kp.x, kp.z, 0xff2a2a, 20, .12); if (!d.cap) shake3(v, .05, 320); }
+      if (d.check) { var kp = xz(d.king); ring3(v, d.king, 0xff2a2a, 120, 8, 900); ring3(v, d.king, 0xff6a4a, 360, 6, 800); v.burst(kp.x, kp.z, 0xff2a2a, 20, .12);
+        d.attackers.forEach(function(sq,j){ var piece=vs.s.b[sq], kind=piece&&piece.toUpperCase(), col={P:0xe9c46a,N:0x57c7ff,B:0x9e73ff,R:0xff8a45,Q:0xff315a}[kind]||0xff315a; ring3(v,sq,col,j*100,kind==='Q'?6:4,700); column3(v,sq,col); var ap=xz(sq); v.burst(ap.x,ap.z,col,kind==='N'?18:12,.1); });
+        if (!d.cap) shake3(v, .05, 320); }
     }
     note(rec);
+  }
+
+  function outcome(type, v) {
+    if (!v) return;
+    var colors = { victoire: ['#f4cf67', '#e9f5c4'], defaite: ['#a83b54', '#56315f'], nulle: ['#b8b9d8', '#e7e1d1'] }[type] || ['#f4cf67', '#fff1c4'];
+    if (!reduce && v.kind === '2d') {
+      var o = overlay(v), x = v.el.clientWidth / 2, y = v.el.clientHeight / 2;
+      if (o) { ring2(o, x, y, colors[0], v.el.clientWidth * .2, 5, 1.2); sparks2(o, x, y, 34, colors, v.el.clientWidth * .3, 5, true); if (type === 'defaite') shake2(v, 4); }
+    } else if (!reduce && v.kind === '3d' && v.scene) {
+      var c = type === 'victoire' ? 0xf4cf67 : type === 'defaite' ? 0xa83b54 : 0xb8b9d8;
+      ring3(v, 27, c, 0, 9, 1200); v.burst(0, 0, c, 48, .18); if (type === 'defaite') shake3(v, .035, 420);
+    }
+    note({ kind: v.kind, event: 'result', result: type });
   }
 
   /* ---------- accroches ---------- */
@@ -190,5 +207,5 @@
     }
   }
   install();
-  C.MoveFx = { describe: describe, log: function () { return log.slice(); }, reduced: reduce, install: install };
+  C.MoveFx = { describe: describe, log: function () { return log.slice(); }, outcome: outcome, reduced: reduce, install: install };
 })();
