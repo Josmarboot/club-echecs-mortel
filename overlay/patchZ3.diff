@@ -1,0 +1,8 @@
+--- a/js/audio/cast-lines.js
++++ b/js/audio/cast-lines.js
+@@ -129,3 +129,4 @@
+       ['O', 'Tu as choisi d\'ignorer le danger. Intéressant.', 'You chose to ignore the danger. Interesting.'],
+-      ['S', 'Il y avait une voix qui te disait non. Tu l\'as étouffée.', 'There was a voice telling you no. You silenced it.']
++      ['S', 'Il y avait une voix qui te disait non. Tu l\'as étouffée.', 'There was a voice telling you no. You silenced it.'],
++      ['O', 'Intéressant... Tu as déplacé cette pièce pour protéger ton roi. Mais as-tu seulement remarqué ce que tu viens d\'abandonner ? Chaque mouvement possède une conséquence. Et moi... je les vois toutes.', 'Interesting... You moved that piece to protect your king. But did you even notice what you just gave up? Every move has a consequence. And I... I see them all.']
+     ],
