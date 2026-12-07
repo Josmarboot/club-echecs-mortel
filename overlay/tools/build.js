@@ -15,6 +15,17 @@ fs.readdirSync(root).filter(function (f) { return /^patch.*\.diff$/.test(f); }).
   fs.writeFileSync(path.join(root, '.done-' + f), '1');
 });
 function art(name) {
+  /* image déjà réduite et coupée en morceaux texte : assets/<nom>.webp.p1.b64, .p2.b64... (GitHub n'accepte ici que du texte) */
+  try {
+    var ad = path.join(root, 'assets'), rx = new RegExp('^' + name + '\\.(webp|jpe?g|png)\\.p(\\d+)\\.b64$', 'i');
+    var pf = fs.existsSync(ad) ? fs.readdirSync(ad).filter(function (f) { return rx.test(f); }) : [];
+    if (pf.length) {
+      pf.sort(function (a, b) { return +a.match(rx)[2] - +b.match(rx)[2]; });
+      var ex = pf[0].match(rx)[1].toLowerCase(), b64 = pf.map(function (f) { return fs.readFileSync(path.join(ad, f), 'utf8').trim(); }).join('');
+      console.log('image', name, (b64.length * 0.75 / 1024).toFixed(0) + ' Ko', '(morceaux : ' + pf.length + ')');
+      return 'data:image/' + (ex === 'jpg' ? 'jpeg' : ex) + ';base64,' + b64;
+    }
+  } catch (e) { console.log('image en morceaux ignorée', e.message); }
   var dirs = [path.join(root, 'assets'), path.join(root, '..')], exts = ['png', 'jpg', 'jpeg', 'webp'], src = null;
   dirs.forEach(function (d) { exts.forEach(function (e) { var f = path.join(d, name + '.' + e); if (!src && fs.existsSync(f)) src = f; }); });
   if (!src && name === 'accueil') { try { var up = path.join(root, '..'); var l = fs.readdirSync(up).filter(function (f) { return /\.(png|jpe?g|webp)$/i.test(f); }).sort(); if (l.length) src = path.join(up, l[0]); } catch (e) {} }
@@ -36,12 +47,15 @@ function voiceAssets(dir, prefix, out) {
     var file = path.join(dir, name), rel = prefix ? prefix + '/' + name : name, stat = fs.statSync(file);
     if (stat.isDirectory()) voiceAssets(file, rel, out);
     else if (/\.wav$/i.test(name)) out[rel.replace(/\.wav$/i, '')] = 'data:audio/wav;base64,' + fs.readFileSync(file).toString('base64');
+    else if (/\.ogg$/i.test(name)) out[rel.replace(/\.ogg$/i, '')] = 'data:audio/ogg;base64,' + fs.readFileSync(file).toString('base64');
     else if (/\.ogg\.p\d+\.b64$/i.test(name)) { var key = rel.replace(/\.ogg\.p\d+\.b64$/i, ''); parts[key] = parts[key] || []; parts[key].push([+name.match(/\.p(\d+)\.b64$/i)[1], fs.readFileSync(file, 'utf8').trim()]); }
   });
   /* voix longues : le texte base64 d'un clip Opus est coupé en morceaux .ogg.p1.b64, .p2.b64... (plus facile à envoyer sur GitHub) */
   Object.keys(parts).forEach(function (k) { out[k] = 'data:audio/ogg;base64,' + parts[k].sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }).join(''); });
   return out;
 }
+/* voix françaises manquantes : fabriquées par tools/synth.js (seulement sur GitHub) ; si ça échoue, le jeu garde la voix du téléphone */
+try { cp.execFileSync('node', [path.join(__dirname, 'synth.js')], { cwd: root, stdio: 'inherit', timeout: 20 * 60 * 1000 }); } catch (e) { console.log('voix fabriquées : ignorées (' + String(e.message).split('\n')[0] + ')'); }
 var VOICE_ASSETS = voiceAssets(path.join(root, 'assets', 'voix'), '', {});
 console.log('voix embarquées', Object.keys(VOICE_ASSETS).length);
 var puzList = JSON.parse(rd('js/learn/puzzles.json'));
