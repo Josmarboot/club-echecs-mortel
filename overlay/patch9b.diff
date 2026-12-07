@@ -8,7 +8,7 @@
  .gname{display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:600;color:#f6ecd2;text-shadow:0 1px 5px #000}
 --- a/js/ui/view3d.js
 +++ b/js/ui/view3d.js
-@@ -37,7 +37,8 @@
+@@ -37,5 +37,5 @@
      var cv = document.createElement('canvas'); cv.id = 'cv3d'; host.appendChild(cv); this.cv = cv;
 -    var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
 +    var r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setClearColor(0x000000, 0);
@@ -16,20 +16,8 @@
 -    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = new T.Color(0x07040c); this.scene.fog = new T.FogExp2(0x07040c, .035);
 +    this.scene = new T.Scene(); try { this.scene.environment = makeEnv(r); } catch (e) {} this.scene.background = null; this.scene.fog = new T.FogExp2(0x07040c, .035);
      this.cam = new T.PerspectiveCamera(40, 1, .1, 100);
--    this.az = 0; this.el = 0.95; this.dist = 13.4; this.flip = false;
-+    /* vue de départ presque d'en haut : l'échiquier remplit toute la largeur de l'écran, comme en 2D (les 8 cases touchent les bords) */
-+    this.az = 0; this.el = 1.32; this.dist = 4 / (.93 * Math.tan(Math.PI / 9)) + 4 * Math.cos(this.el); this.flip = false;
-     this.amb = new T.AmbientLight(0xb8a8d8, .32); this.scene.add(this.amb);
-@@ -84,3 +85,3 @@
+@@ -84,3 +84,3 @@
      }
 -    var floor = new T.Mesh(new T.CircleGeometry(40, 32), new T.MeshStandardMaterial({ color: 0x0d0912, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.62; this.scene.add(floor);
 +    var floor = new T.Mesh(new T.CircleGeometry(40, 32), new T.ShadowMaterial({ opacity: .4 })); floor.receiveShadow = true; floor.rotation.x = -Math.PI / 2; floor.position.y = -.62; this.scene.add(floor);
      // bougies sur des crânes, aux 4 coins
-@@ -116,5 +117,5 @@
-       var p = ptr[e.pointerId]; if (!p) return;
--      if (cnt() === 1) { var dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { self.rot = null; self.az -= dx * .008; self.el = Math.max(.35, Math.min(1.4, self.el + dy * .006)); self.dirty = true; } }
-+      if (cnt() === 1) { var dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { self.rot = null; self.az -= dx * .008; self.el = Math.max(.35, Math.min(1.5, self.el + dy * .006)); self.dirty = true; } }
-       p.x = e.clientX; p.y = e.clientY;
--      if (cnt() === 2) { var a = Object.keys(ptr).map(function (k) { return ptr[k]; }); var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); self.dist = Math.max(8, Math.min(16, startDist * startD / Math.max(d, 1))); moved = 99; self.dirty = true; }
-+      if (cnt() === 2) { var a = Object.keys(ptr).map(function (k) { return ptr[k]; }); var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); self.dist = Math.max(6, Math.min(18, startDist * startD / Math.max(d, 1))); moved = 99; self.dirty = true; }
-     });
