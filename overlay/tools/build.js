@@ -31,11 +31,15 @@ var ART = {}; var a1 = art('accueil'); if (a1) ART.accueil = a1;
 /* Embarquer les voix dans l'index autonome, car le workflow Android ne copie pas les dossiers d'assets dans www/. */
 function voiceAssets(dir, prefix, out) {
   if (!fs.existsSync(dir)) return out;
+  var parts = {};
   fs.readdirSync(dir).sort().forEach(function (name) {
     var file = path.join(dir, name), rel = prefix ? prefix + '/' + name : name, stat = fs.statSync(file);
     if (stat.isDirectory()) voiceAssets(file, rel, out);
     else if (/\.wav$/i.test(name)) out[rel.replace(/\.wav$/i, '')] = 'data:audio/wav;base64,' + fs.readFileSync(file).toString('base64');
+    else if (/\.ogg\.p\d+\.b64$/i.test(name)) { var key = rel.replace(/\.ogg\.p\d+\.b64$/i, ''); parts[key] = parts[key] || []; parts[key].push([+name.match(/\.p(\d+)\.b64$/i)[1], fs.readFileSync(file, 'utf8').trim()]); }
   });
+  /* voix longues : le texte base64 d'un clip Opus est coupé en morceaux .ogg.p1.b64, .p2.b64... (plus facile à envoyer sur GitHub) */
+  Object.keys(parts).forEach(function (k) { out[k] = 'data:audio/ogg;base64,' + parts[k].sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }).join(''); });
   return out;
 }
 var VOICE_ASSETS = voiceAssets(path.join(root, 'assets', 'voix'), '', {});
