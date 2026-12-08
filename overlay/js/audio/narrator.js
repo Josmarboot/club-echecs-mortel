@@ -40,12 +40,15 @@
   function now() { return Date.now(); }
   function ts() { return cfg.timeScale; }
   function fire(ev) { listeners.forEach(function (f) { try { f(ev); } catch (e) {} }); }
+  function currentLang() { try { return M && M.lang ? (M.lang() || 'fr') : 'fr'; } catch (e) { return 'fr'; } }
+  function hasRecordedLine(line, lang) { var assets = window.VOICE_ASSETS || {}; return !!assets[(lang || 'fr') + '/' + line.id]; }
 
   /* ---------- choix de la réplique : personnage pondéré, jamais deux fois la même phrase, pas trois fois de suite le même personnage ---------- */
   function choose(evName) {
     var def = EV[evName], pool = L.byEvent(evName), i;
     if (!pool.length) return null;
     var active = pool.filter(function (l) { return cfg.chars[l.who]; });
+    if (currentLang() === 'fr') active = active.filter(function (l) { return l.who !== 'narrator' || hasRecordedLine(l, 'fr'); });
     if (!active.length) return null;
     var fresh = active.filter(function (l) { return !G.used[l.id] && seen.indexOf(l.id) < 0; });
     if (!fresh.length) fresh = active.filter(function (l) { return !G.used[l.id]; });
@@ -87,9 +90,11 @@
     return r;
   }
   function speakLine(line, def, evName) {
-    var t0 = now();
-    var id = M.speak({ line: line.id, voice: line.who, source: 'narration', priority: def.prio, interrupt: def.prio >= 7, maxAge: 7000, key: 'n:' + line.id,
-      onstart: function () { if (G) G.lastAt = now(); }, onend: function () { if (G) G.lastAt = now(); } });
+    var t0 = now(), lang = currentLang();
+    var opts = { line: line.id, voice: line.who, source: 'narration', priority: def.prio, interrupt: def.prio >= 7, maxAge: 7000, key: 'n:' + line.id,
+      onstart: function () { if (G) G.lastAt = now(); }, onend: function () { if (G) G.lastAt = now(); } };
+    if (line.who === 'narrator' && lang === 'fr') opts.backends = ['file'];
+    var id = M.speak(opts);
     var rec = { event: evName, line: line.id, who: line.who, t: t0, job: id }; hist.push(rec); if (hist.length > 100) hist.shift(); fire(Object.assign({ type: 'speak' }, rec));
     return id;
   }
@@ -159,9 +164,14 @@
     stop: function () { timers.forEach(clearTimeout); timers = []; clearTimeout(idleT); if (M) M.stop({ source: 'narration' }); G = null; },
     /* écouter un personnage (centre de contrôle) : une réplique « d'accueil », sans toucher aux compteurs de la partie */
     preview: function (id, lang) {
-      var pool = L.all().filter(function (l) { return l.who === id && /^(welcome|win|lose|hesitate|check_you|capture_queen)_/.test(l.id); }); if (!pool.length) return null;
+      lang = lang || currentLang();
+      var pool = L.all().filter(function (l) { return l.who === id && /^(welcome|win|lose|hesitate|check_you|capture_queen)_/.test(l.id); });
+      if (id === 'narrator' && lang === 'fr') pool = pool.filter(function (l) { return hasRecordedLine(l, 'fr'); });
+      if (!pool.length) return null;
       var l = pool[Math.floor(rand() * pool.length)];
-      return M.speak({ line: l.id, voice: id, source: 'preview', priority: 9, interrupt: true, supersede: true, lang: lang });
+      var opts = { line: l.id, voice: id, source: 'preview', priority: 9, interrupt: true, supersede: true, lang: lang };
+      if (id === 'narrator' && lang === 'fr') opts.backends = ['file'];
+      return M.speak(opts);
     },
     _reset: function (keepWho) { if (G) { G.count = {}; G.total = 0; G.last = {}; G.lastAt = 0; if (!keepWho) { G.used = {}; G.lastWho = []; } } },
     state: function () { return { enabled: cfg.enabled, game: !!G, total: G ? G.total : 0, count: G ? Object.assign({}, G.count) : {}, ply: G ? G.ply : 0, timers: timers.length, seen: seen.length }; },

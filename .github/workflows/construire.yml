@@ -40,6 +40,7 @@ jobs:
           node test/audio-file.test.js
           node test/shadow-voice-integration.test.js
           node test/observer-voice-integration.test.js
+          node test/narrator-recorded-only.test.js
           node test/audio-watchdog.test.js
       - name: Vérifier et empaqueter le bundle de jeu versionné
         run: |
