@@ -7,7 +7,7 @@
   var C = window.Club = window.Club || {};
   var cfg = { enabled: true, volume: 1, lang: 'fr', maxQueue: 4, maxAge: 8000, gap: 220 };
   var backends = {}, order = ['file', 'native', 'web'], profiles = {}, lines = {}, listeners = {};
-  var wanderSign = 1, queue = [], current = null, seq = 0, unlocked = false, timerGap = null, history = [], counts = { played: 0, dropped: 0, interrupted: 0, watchdog: 0 };
+  var wanderSign = 1, queue = [], current = null, seq = 0, unlocked = false, paused = false, timerGap = null, history = [], counts = { played: 0, dropped: 0, interrupted: 0, watchdog: 0 };
   var ctx = null, bus = null, fxIn = null, bufCache = {}, loading = {}; var fxHook = null;
 
   function now() { return Date.now(); }
@@ -145,7 +145,7 @@
   }
   function finish(job, why) {
     if (current !== job) return;
-    clearTimeout(job._wd); current = null;
+    clearTimeout(job._wd); current = null; job._expire = null; job._deadline = null; job._remaining = null;
     var rec = { id: job.id, line: job.line || null, text: job.text || null, source: job.source, backend: job._backend, voice: typeof job.voice === 'string' ? job.voice : null, pan: job.pan != null ? job.pan : (profileOf(job).pan || 0), why: why || 'fin', t: now() };
     history.push(rec); if (history.length > 80) history.shift();
     if (!why || why === 'fin') counts.played++;
@@ -154,7 +154,7 @@
   }
   function drop(job, reason) { counts.dropped++; emit('drop', { id: job.id, line: job.line || null, source: job.source, reason: reason }); if (job.ondrop) { try { job.ondrop(reason); } catch (e) {} } }
   function pump() {
-    if (current || !cfg.enabled) return;
+    if (current || !cfg.enabled || paused) return;
     var t = now(), job;
     while (queue.length) {
       job = queue.shift();
@@ -175,8 +175,10 @@
       if (err && current === job && chooseBackend(job)) { try { if (job._h) job._h.stop(); } catch (e) {} emit('fallback', { id: job.id, from: b.name, why: err }); return run(job); }
       finish(job, err ? 'erreur : ' + err : 'fin');
     }
-    clearTimeout(job._wd);
-    job._wd = setTimeout(function () { if (!closed) { closed = true; counts.watchdog++; try { if (job._h) job._h.stop(); } catch (e) {} finish(job, 'garde-fou'); } }, job.timeout || estimate(job));
+    function expire() { if (!closed && current === job && !paused) { closed = true; counts.watchdog++; try { if (job._h) job._h.stop(); } catch (e) {} finish(job, 'garde-fou'); } }
+    function armWatchdog(ms) { clearTimeout(job._wd); job._deadline = now() + ms; job._wd = setTimeout(expire, ms); }
+    job._expire = expire; job._armWatchdog = armWatchdog;
+    armWatchdog(job.timeout || estimate(job));
     if (first) {
       emit('start', { id: job.id, line: job.line || null, text: job.text || null, source: job.source, backend: b.name, priority: job.priority, voice: typeof job.voice === 'string' ? job.voice : null });
       if (job.onstart) { try { job.onstart(); } catch (e) {} }
@@ -187,6 +189,26 @@
     var j = current; if (!j) return;
     try { if (j._h) j._h.stop(); } catch (e) {}
     counts.interrupted++; finish(j, why || 'interrompue');
+  }
+  function pause() {
+    if (paused) return;
+    paused = true;
+    if (current && current._wd) {
+      current._remaining = Math.max(0, current._deadline - now());
+      clearTimeout(current._wd); current._wd = null;
+    }
+    try { if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); } catch (e) {}
+    try { if (synth && synth.pause) synth.pause(); } catch (e) {}
+  }
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    try { if (ctx && ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    try { if (synth && synth.resume) synth.resume(); } catch (e) {}
+    if (current && current._armWatchdog && current._remaining != null) {
+      var job = current, remaining = job._remaining;
+      job._remaining = null; job._armWatchdog(remaining);
+    } else if (!current) pump();
   }
 
   /* Démarrage différé d'un instant : si plusieurs répliques arrivent d'un coup, seule la bonne démarre (pas de bribe de voix coupée aussitôt). */
@@ -232,7 +254,7 @@
   }
 
   C.VoiceMgr = {
-    speak: speak, stop: stop, unlock: unlock, on: on, preload: preload,
+    speak: speak, stop: stop, pause: pause, resume: resume, unlock: unlock, on: on, preload: preload,
     registerVoice: registerVoice, voices: function () { return Object.keys(profiles).map(function (k) { return profiles[k]; }); },
     registerLines: registerLines, lineText: lineText,
     registerBackend: function (b, first) { if (!b || !b.name) return; backends[b.name] = b; if (order.indexOf(b.name) < 0) { if (first) order.unshift(b.name); else order.push(b.name); } },
@@ -251,7 +273,7 @@
     canSpeak: function () { return !!((synth && hasUtter) || nativePlugin() || (window.AudioContext || window.webkitAudioContext)); },
     state: function () {
       var inf = {}; Object.keys(backends).forEach(function (k) { inf[k] = Object.assign({ order: order.indexOf(k) }, backends[k].info ? backends[k].info() : {}); });
-      return { enabled: cfg.enabled, volume: cfg.volume, lang: cfg.lang, unlocked: unlocked, playing: current ? { id: current.id, line: current.line || null, source: current.source, backend: current._backend, priority: current.priority } : null, queued: queue.length, counts: Object.assign({}, counts), backends: inf, order: order.slice() };
+      return { enabled: cfg.enabled, volume: cfg.volume, lang: cfg.lang, unlocked: unlocked, paused: paused, playing: current ? { id: current.id, line: current.line || null, source: current.source, backend: current._backend, priority: current.priority } : null, queued: queue.length, counts: Object.assign({}, counts), backends: inf, order: order.slice() };
     },
     history: function () { return history.slice(); }
   };

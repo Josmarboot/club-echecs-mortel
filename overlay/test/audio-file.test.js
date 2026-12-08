@@ -22,7 +22,17 @@ var wavData = 'data:audio/wav;base64,' + sourceWav.toString('base64');
 var mp3Data = 'data:audio/mpeg;base64,' + sourceMp3.toString('base64');
 var observerData = 'data:audio/mpeg;base64,' + observerMp3.toString('base64');
 var win = { Club: {}, AudioContext: FakeAudioContext, VOICE_ASSETS: { 'fr/welcome_1': wavData, 'fr/welcome_8': mp3Data, 'fr/ignored_warning_4': observerData }, atob: function (s) { return Buffer.from(s, 'base64').toString('binary'); } };
-var ctx = { window: win, XMLHttpRequest: function () {}, atob: win.atob, Buffer: Buffer, Date: Date, Math: Math, Object: Object, Array: Array, Promise: Promise, setTimeout: setTimeout, clearTimeout: clearTimeout, setInterval: setInterval, clearInterval: clearInterval };
+function FakeXMLHttpRequest() {}
+FakeXMLHttpRequest.prototype.open = function (method, url) { this.url = url; };
+FakeXMLHttpRequest.prototype.send = function () {
+  var self = this, match = /^data:[^,]*;base64,(.*)$/.exec(this.url || ''), bytes = match ? Buffer.from(match[1], 'base64') : null;
+  setTimeout(function () {
+    self.status = bytes ? 200 : 404;
+    if (bytes) self.response = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    if (self.onload) self.onload();
+  }, 0);
+};
+var ctx = { window: win, XMLHttpRequest: FakeXMLHttpRequest, atob: win.atob, Buffer: Buffer, Date: Date, Math: Math, Object: Object, Array: Array, Promise: Promise, setTimeout: setTimeout, clearTimeout: clearTimeout, setInterval: setInterval, clearInterval: clearInterval };
 vm.runInNewContext(fs.readFileSync('js/audio/voicemgr.js', 'utf8'), ctx);
 (async function () {
   var M = win.Club.VoiceMgr;

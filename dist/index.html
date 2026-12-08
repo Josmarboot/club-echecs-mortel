@@ -2080,8 +2080,8 @@ function StrongCore() {
   var C = window.Club = window.Club || {};
   var cfg = { enabled: true, volume: 1, lang: 'fr', maxQueue: 4, maxAge: 8000, gap: 220 };
   var backends = {}, order = ['file', 'native', 'web'], profiles = {}, lines = {}, listeners = {};
-  var wanderSign = 1, queue = [], current = null, seq = 0, unlocked = false, timerGap = null, history = [], counts = { played: 0, dropped: 0, interrupted: 0, watchdog: 0 };
-  var ctx = null, bus = null, fxIn = null, bufCache = {}, loading = {}; var fxHook = null, paused = false;
+  var wanderSign = 1, queue = [], current = null, seq = 0, unlocked = false, paused = false, timerGap = null, history = [], counts = { played: 0, dropped: 0, interrupted: 0, watchdog: 0 };
+  var ctx = null, bus = null, fxIn = null, bufCache = {}, loading = {}; var fxHook = null;
 
   function now() { return Date.now(); }
   function emit(evt, a) { (listeners[evt] || []).slice().forEach(function (f) { try { f(a); } catch (e) {} }); }
@@ -2102,8 +2102,7 @@ function StrongCore() {
 
   /* ---------- contexte Web Audio de la voix (créé seulement si un fichier est joué) ---------- */
   function ensureCtx() {
-    if (ctx && ctx.state !== 'closed') return ctx;
-    ctx = bus = fxIn = null;
+    if (ctx) return ctx;
     try {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       ctx = new AC(); fxIn = ctx.createGain(); bus = ctx.createGain(); bus.gain.value = cfg.volume; fxIn.connect(bus); bus.connect(ctx.destination);
@@ -2130,9 +2129,6 @@ function StrongCore() {
     loading[url] = [cb];
     var c = ensureCtx(); function finish(b) { if (b) bufCache[url] = b; var l = loading[url]; delete loading[url]; l.forEach(function (f) { f(b); }); }
     if (!c) return finish(null);
-    if (/^data:audio\/(?:wav|mpeg);base64,/i.test(url)) {
-      try { var raw = atob(url.slice(url.indexOf(',') + 1)), bytes = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); return decode(c, bytes.buffer, finish); } catch (e) { return finish(null); }
-    }
     fetchBuf(url, function (ab) { if (!ab) return finish(null); decode(c, ab, finish); });
   }
   function urlFor(job) { return job.url || (job.line ? lineUrl(job.line, job.lang || cfg.lang) : null); }
@@ -2220,15 +2216,9 @@ function StrongCore() {
     for (i = 0; i < list.length; i++) { var b = backends[list[i]]; if (b && (job._tried || []).indexOf(b.name) < 0 && b.can(job)) return b; }
     return null;
   }
-  function armWatchdog(job) {
-    clearTimeout(job._wd);
-    var wait = job._remaining == null ? (job.timeout || estimate(job)) : job._remaining;
-    job._remaining = null; job._deadline = now() + wait;
-    job._wd = setTimeout(function () { if (current === job) { counts.watchdog++; try { if (job._h) job._h.stop(); } catch (e) {} finish(job, 'garde-fou'); } }, wait);
-  }
   function finish(job, why) {
     if (current !== job) return;
-    clearTimeout(job._wd); current = null;
+    clearTimeout(job._wd); current = null; job._expire = null; job._deadline = null; job._remaining = null;
     var rec = { id: job.id, line: job.line || null, text: job.text || null, source: job.source, backend: job._backend, voice: typeof job.voice === 'string' ? job.voice : null, pan: job.pan != null ? job.pan : (profileOf(job).pan || 0), why: why || 'fin', t: now() };
     history.push(rec); if (history.length > 80) history.shift();
     if (!why || why === 'fin') counts.played++;
@@ -2258,7 +2248,10 @@ function StrongCore() {
       if (err && current === job && chooseBackend(job)) { try { if (job._h) job._h.stop(); } catch (e) {} emit('fallback', { id: job.id, from: b.name, why: err }); return run(job); }
       finish(job, err ? 'erreur : ' + err : 'fin');
     }
-    armWatchdog(job);
+    function expire() { if (!closed && current === job && !paused) { closed = true; counts.watchdog++; try { if (job._h) job._h.stop(); } catch (e) {} finish(job, 'garde-fou'); } }
+    function armWatchdog(ms) { clearTimeout(job._wd); job._deadline = now() + ms; job._wd = setTimeout(expire, ms); }
+    job._expire = expire; job._armWatchdog = armWatchdog;
+    armWatchdog(job.timeout || estimate(job));
     if (first) {
       emit('start', { id: job.id, line: job.line || null, text: job.text || null, source: job.source, backend: b.name, priority: job.priority, voice: typeof job.voice === 'string' ? job.voice : null });
       if (job.onstart) { try { job.onstart(); } catch (e) {} }
@@ -2269,6 +2262,26 @@ function StrongCore() {
     var j = current; if (!j) return;
     try { if (j._h) j._h.stop(); } catch (e) {}
     counts.interrupted++; finish(j, why || 'interrompue');
+  }
+  function pause() {
+    if (paused) return;
+    paused = true;
+    if (current && current._wd) {
+      current._remaining = Math.max(0, current._deadline - now());
+      clearTimeout(current._wd); current._wd = null;
+    }
+    try { if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); } catch (e) {}
+    try { if (synth && synth.pause) synth.pause(); } catch (e) {}
+  }
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    try { if (ctx && ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    try { if (synth && synth.resume) synth.resume(); } catch (e) {}
+    if (current && current._armWatchdog && current._remaining != null) {
+      var job = current, remaining = job._remaining;
+      job._remaining = null; job._armWatchdog(remaining);
+    } else if (!current) pump();
   }
 
   /* Démarrage différé d'un instant : si plusieurs répliques arrivent d'un coup, seule la bonne démarre (pas de bribe de voix coupée aussitôt). */
@@ -2307,20 +2320,6 @@ function StrongCore() {
     var c = ensureCtx(); if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} }
     pump();
   }
-  function pause() {
-    if (paused) return; paused = true;
-    if (current && current._wd) { current._remaining = Math.max(0, (current._deadline || now()) - now()); clearTimeout(current._wd); current._wd = null; }
-    if (current && current._backend === 'native') stopCurrent('pause : la synthèse native ne peut pas reprendre au milieu d’une phrase');
-    if (current && current._backend === 'web' && synth && synth.pause) { try { synth.pause(); } catch (e) {} }
-    if (ctx && ctx.state === 'running') { try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-  }
-  function resume() {
-    if (!paused) return; paused = false;
-    if (synth && synth.resume) { try { synth.resume(); } catch (e) {} }
-    if (ctx && ctx.state === 'suspended') { try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-    if (current && current._remaining != null) armWatchdog(current);
-    clearTimeout(timerGap); soon();
-  }
   function preload(ids, cb) {
     var urls = (ids || []).map(function (id) { return lineUrl(id, cfg.lang); }).filter(Boolean), n = urls.length, ok = 0;
     if (!n) return cb && cb(0, 0);
@@ -2328,7 +2327,7 @@ function StrongCore() {
   }
 
   C.VoiceMgr = {
-    speak: speak, stop: stop, unlock: unlock, pause: pause, resume: resume, on: on, preload: preload,
+    speak: speak, stop: stop, pause: pause, resume: resume, unlock: unlock, on: on, preload: preload,
     registerVoice: registerVoice, voices: function () { return Object.keys(profiles).map(function (k) { return profiles[k]; }); },
     registerLines: registerLines, lineText: lineText,
     registerBackend: function (b, first) { if (!b || !b.name) return; backends[b.name] = b; if (order.indexOf(b.name) < 0) { if (first) order.unshift(b.name); else order.push(b.name); } },
@@ -2352,7 +2351,6 @@ function StrongCore() {
     history: function () { return history.slice(); }
   };
 })();
-
 ;
 /* js/audio/cast.js */
 /* Distribution vocale : les trois présences qui observent la partie.
@@ -2411,8 +2409,7 @@ function StrongCore() {
       ['S', 'Tu es revenu... Je t\'attendais.', 'You came back... I was waiting.'],
       ['S', 'Chut. Ils écoutent déjà. Joue doucement.', 'Hush. They are already listening. Play softly.'],
       ['O', 'Nouvelle partie. Je note déjà ta façon de t\'asseoir.', 'New game. I am already noting how you sit.'],
-      ['O', 'Soixante-quatre cases, trente-deux pièces, une seule vérité. Commençons.', 'Sixty-four squares, thirty-two pieces, one truth. Let us begin.'],
-      ['S', 'Tu croyais contrôler cette partie, mais chaque mouvement révèle tes faiblesses. Je suis dans l\'ombre, j\'observe et je sais déjà comment cette histoire pourrait se terminer.', 'You thought you controlled this game, but every move reveals your weaknesses. I am in the shadows, watching, and I already know how this story could end.']
+      ['O', 'Soixante-quatre cases, trente-deux pièces, une seule vérité. Commençons.', 'Sixty-four squares, thirty-two pieces, one truth. Let us begin.']
     ],
     first_move: [
       ['N', 'Le premier pas est fait. On ne revient jamais tout à fait de la première case.', 'The first step is taken. One never quite returns from the first square.'],
@@ -2527,8 +2524,7 @@ function StrongCore() {
     ignored_warning: [
       ['O', 'Je t\'avais prévenu. Les avertissements sont gratuits. Les erreurs, non.', 'I warned you. Warnings are free. Mistakes are not.'],
       ['O', 'Tu as choisi d\'ignorer le danger. Intéressant.', 'You chose to ignore the danger. Interesting.'],
-      ['S', 'Il y avait une voix qui te disait non. Tu l\'as étouffée.', 'There was a voice telling you no. You silenced it.'],
-      ['O', 'Intéressant. Tu as déplacé cette pièce pour protéger ton roi. Mais as-tu seulement remarqué ce que tu viens d\'abandonner ? Chaque mouvement possède une conséquence et moi, je les vois toutes.', 'Interesting. You moved that piece to protect your king. But did you even notice what you just left undefended? Every move has a consequence, and I see them all.']
+      ['S', 'Il y avait une voix qui te disait non. Tu l\'as étouffée.', 'There was a voice telling you no. You silenced it.']
     ],
     long_game: [
       ['N', 'La partie s\'allonge. Les bougies ont brûlé de moitié.', 'The game stretches on. The candles have burned halfway.'],
@@ -2570,21 +2566,25 @@ function StrongCore() {
       LINES[l.id] = l; all.push(l); return l;
     });
   });
-  /* enregistre toutes les répliques auprès du gestionnaire de voix (texte FR/EN ; url ajoutée plus tard si des fichiers audio existent) */
-  var reg = {}; all.forEach(function (l) { reg[l.id] = { fr: { text: l.fr }, en: { text: l.en } }; });
+  /* Enregistre les textes et raccorde seulement les fichiers qui portent l'identifiant d'une réplique existante. */
+  var reg = {}, assets = window.VOICE_ASSETS || {};
+  all.forEach(function (l) {
+    var fr = { text: l.fr }, en = { text: l.en };
+    if (assets['fr/' + l.id]) fr.url = assets['fr/' + l.id];
+    if (assets['en/' + l.id]) en.url = assets['en/' + l.id];
+    reg[l.id] = { fr: fr, en: en };
+  });
   if (C.VoiceMgr) C.VoiceMgr.registerLines(reg);
   /* fichiers audio préenregistrés : Cast.useFiles('assets/voix/') ou Cast.useFiles('assets/voix/', ['capture_queen_1', ...]) pour n'en indiquer que certains */
   function useFiles(base, only) {
-    var upd = {}; (only || Object.keys(LINES)).forEach(function (id) { if (LINES[id]) { var clip = window.VOICE_ASSETS && window.VOICE_ASSETS['fr/' + id]; upd[id] = { fr: { text: LINES[id].fr, url: clip || base + 'fr/' + id + '.ogg' }, en: { text: LINES[id].en, url: base + 'en/' + id + '.ogg' } }; } });
+    var upd = {}; (only || Object.keys(LINES)).forEach(function (id) { if (LINES[id]) upd[id] = { fr: { text: LINES[id].fr, url: base + 'fr/' + id + '.ogg' }, en: { text: LINES[id].en, url: base + 'en/' + id + '.ogg' } }; });
     if (C.VoiceMgr) C.VoiceMgr.registerLines(upd);
   }
   C.CastLines = {
     EVENTS: Object.keys(BY_EVENT), LINES: LINES, all: function () { return all.slice(); }, byEvent: function (ev) { return (BY_EVENT[ev] || []).slice(); },
     text: function (id, lang) { var l = LINES[id]; return l ? (l[lang] || l.fr) : null; }, useFiles: useFiles
   };
-  if (window.VOICE_ASSETS) useFiles('assets/voix/', Object.keys(VOICE_ASSETS).filter(function (k) { return /^fr\//.test(k); }).map(function (k) { return k.slice(3); }));
 })();
-
 ;
 /* js/audio/narrator.js */
 /* Narration : relie les trois voix aux vrais événements de la partie.

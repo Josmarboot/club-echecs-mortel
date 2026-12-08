@@ -169,8 +169,14 @@
       LINES[l.id] = l; all.push(l); return l;
     });
   });
-  /* enregistre toutes les répliques auprès du gestionnaire de voix (texte FR/EN ; url ajoutée plus tard si des fichiers audio existent) */
-  var reg = {}; all.forEach(function (l) { reg[l.id] = { fr: { text: l.fr }, en: { text: l.en } }; });
+  /* Enregistre les textes et raccorde seulement les fichiers qui portent l'identifiant d'une réplique existante. */
+  var reg = {}, assets = window.VOICE_ASSETS || {};
+  all.forEach(function (l) {
+    var fr = { text: l.fr }, en = { text: l.en };
+    if (assets['fr/' + l.id]) fr.url = assets['fr/' + l.id];
+    if (assets['en/' + l.id]) en.url = assets['en/' + l.id];
+    reg[l.id] = { fr: fr, en: en };
+  });
   if (C.VoiceMgr) C.VoiceMgr.registerLines(reg);
   /* fichiers audio préenregistrés : Cast.useFiles('assets/voix/') ou Cast.useFiles('assets/voix/', ['capture_queen_1', ...]) pour n'en indiquer que certains */
   function useFiles(base, only) {

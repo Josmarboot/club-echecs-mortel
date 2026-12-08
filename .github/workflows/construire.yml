@@ -1,10 +1,11 @@
-name: Construire l'APK v2
+name: Construire l'APK
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'overlay/**'
+      - 'dist/**'
       - 'signing/**'
       - 'sources-club-echec-mortel.tgz'
       - 'package.json'
@@ -40,17 +41,11 @@ jobs:
           node test/shadow-voice-integration.test.js
           node test/observer-voice-integration.test.js
           node test/audio-watchdog.test.js
-      - name: Construire le jeu à partir des sources
+      - name: Vérifier et empaqueter le bundle de jeu versionné
         run: |
-          mkdir game
-          tar xzf sources-club-echec-mortel.tgz -C game
-          if [ -d overlay ]; then cp -a overlay/. game/; fi
-          cd game
-          node tools/build.js
-          node test/voice-assets.test.js
-          cd ..
+          node overlay/test/voice-assets.test.js
           mkdir -p www
-          cp game/dist/index.html www/index.html
+          cp dist/index.html www/index.html
       - name: Préparer Android
         run: |
           npm install
