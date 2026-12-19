@@ -1,0 +1,20 @@
+--- a/js/ui/app.js	2026-12-19 14:37:58.929000552 +0200
++++ b/js/ui/app.js	2026-12-19 14:37:58.931456857 +0200
+@@ -83,3 +83,3 @@
+   function home() {
+-    destroyGame(); C.Sfx.ambience(false); music(null);
++    destroyGame(); C.Sfx.ambience(false); music('menu');
+     var P = C.Progress, xp = P.load().xp, r = P.rankOf(xp), n = P.nextRank(xp);
+@@ -215,2 +215,3 @@
+       '<button type="button" class="ghostb tap" id="sVC">🎭 Voix off et narration (centre de contrôle)</button>' +
++      '<button type="button" class="ghostb tap" id="sAtm">🎼 Univers sonores (6 ambiances)</button>' +
+       sect('Son et ambiance', 's3') + '<div class="grp stag s3">' + sw('sSnd', 'Sons', 'Pas, prises, échecs, mat', settings.sound) +
+@@ -237,2 +238,3 @@
+     $('#sVC').onclick = function () { unlockAudio(); voiceCenter(); };
++    $('#sAtm').onclick = function () { unlockAudio(); C.AtmosUI.open(); };
+     $('#sVib').onchange = function () { settings.imp.vib = this.checked; applyAudio(); saveSet(); };
+@@ -650,3 +652,3 @@
+   function boot() {
+-    root = $('#app'); applyAudio(); if (C.Fx) C.Fx.init();
++    root = $('#app'); C.Atmos.bindApp({ get: function () { return settings; }, set: function (k, v) { settings[k] = v; applyAudio(); saveSet(); } }); applyAudio(); if (C.Fx) C.Fx.init();
+     C.Curriculum.setPuzzles(window.PUZZLES || []); C.Progress.setCatalog(window.PUZZLES || []);
