@@ -5,7 +5,7 @@ var order = ['js/engine/engine.js', 'js/engine/strong.js', 'js/game/state.js', '
   'js/learn/progress.js', 'js/learn/curriculum.js', 'js/learn/course.js', 'js/learn/trainer.js', 'js/audio/sfx.js', 'js/audio/music.js', 'js/audio/voicemgr.js', 'js/audio/cast.js', 'js/audio/cast-lines.js', 'js/audio/narrator.js', 'js/audio/voicefx.js', 'js/audio/voice.js', 'js/ui/view2d.js'];
 var with3d = fs.existsSync(path.join(root, 'js/ui/view3d.js')) && process.argv.indexOf('--no3d') < 0;
 if (with3d) order.push('js/vendor/three.min.js', 'js/ui/pieces3d.js', 'js/ui/view3d.js', 'js/ui/themes.js');
-order.push('js/ui/impact.js', 'js/ui/moveanim.js', 'js/ui/fx.js', 'js/ui/app.js');
+order.push('js/ui/impact.js', 'js/ui/moveanim.js', 'js/ui/flat2d.js', 'js/ui/fx.js', 'js/ui/app.js');
 /* Images d'ambiance : cherche assets/accueil.* (ou accueil.* à la racine du dépôt), réduit en JPEG si possible, sinon garde l'original. */
 var cp = require('child_process'), os = require('os');
 /* Modifications envoyées sous forme de patchs (patch.diff, patch2.diff, ...) : appliqués une seule fois, dans l'ordre, sur les sources de base. */
@@ -40,6 +40,7 @@ function art(name) {
 }
 var ART = {}; var a1 = art('accueil'); if (a1) ART.accueil = a1;
 /* Embarquer les voix dans l'index autonome, car le workflow Android ne copie pas les dossiers d'assets dans www/. */
+var HUMAN = {};
 function voiceAssets(dir, prefix, out) {
   if (!fs.existsSync(dir)) return out;
   var parts = {};
@@ -51,7 +52,7 @@ function voiceAssets(dir, prefix, out) {
     else if (/\.ogg\.p\d+\.b64$/i.test(name)) { var key = rel.replace(/\.ogg\.p\d+\.b64$/i, ''); parts[key] = parts[key] || []; parts[key].push([+name.match(/\.p(\d+)\.b64$/i)[1], fs.readFileSync(file, 'utf8').trim()]); }
   });
   /* voix longues : le texte base64 d'un clip Opus est coupé en morceaux .ogg.p1.b64, .p2.b64... (plus facile à envoyer sur GitHub) */
-  Object.keys(parts).forEach(function (k) { out[k] = 'data:audio/ogg;base64,' + parts[k].sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }).join(''); });
+  Object.keys(parts).forEach(function (k) { HUMAN[k] = 1; out[k] = 'data:audio/ogg;base64,' + parts[k].sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }).join(''); });
   return out;
 }
 /* voix françaises manquantes : fabriquées par tools/synth.js (seulement sur GitHub) ; si ça échoue, le jeu garde la voix du téléphone */
@@ -61,7 +62,7 @@ console.log('voix embarquées', Object.keys(VOICE_ASSETS).length);
 var puzList = JSON.parse(rd('js/learn/puzzles.json'));
 if (fs.existsSync(path.join(root, 'js/learn/puzzles-extra.json'))) puzList = puzList.concat(JSON.parse(rd('js/learn/puzzles-extra.json')));
 var puz = JSON.stringify(puzList);
-var js = 'window.Club=window.Club||{};window.PUZZLES=' + puz + ';window.ART=' + JSON.stringify(ART) + ';window.VOICE_ASSETS=' + JSON.stringify(VOICE_ASSETS) + ';\n' + order.map(function (f) { return '/* ' + f + ' */\n' + rd(f).replace(/<\/script/g, '<\\/script'); }).join('\n;\n');
+var js = 'window.Club=window.Club||{};window.PUZZLES=' + puz + ';window.ART=' + JSON.stringify(ART) + ';window.VOICE_HUMAN=' + JSON.stringify(HUMAN) + ';window.VOICE_ASSETS=' + JSON.stringify(VOICE_ASSETS) + ';\n' + order.map(function (f) { return '/* ' + f + ' */\n' + rd(f).replace(/<\/script/g, '<\\/script'); }).join('\n;\n');
 var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Josmar Club de l\'Échec Mortel</title>\n<style>' + rd('css/style.css') + '\n' + rd('css/ui.css') + '</style></head><body><div id="app"></div>\n<script>' + js + '</script></body></html>';
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);
