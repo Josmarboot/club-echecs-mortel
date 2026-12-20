@@ -1,0 +1,12 @@
+--- a/js/audio/narrator.js
++++ b/js/audio/narrator.js
+@@ -35,7 +35,8 @@
+   var FREQ = { rare: { prob: .5, gap: 2, cap: 7, name: 'Rare' }, normal: { prob: 1, gap: 1, cap: 14, name: 'Normale' }, frequent: { prob: 1.6, gap: .55, cap: 24, name: 'Fréquente' } };
+   var cfg = { enabled: true, chars: { narrator: true, shadow: true, observer: true }, freq: 'normal', gap: 16000, idle: 28000, timeScale: 1, synth: true };
+   /* voix « enregistrées par une vraie personne » : fichiers .ogg.pN.b64 listés par la fabrication dans window.VOICE_HUMAN */
+-  function human(l) { return !!(window.VOICE_HUMAN && window.VOICE_HUMAN['fr/' + l.id]); }
++  /* les fichiers .wav du dépôt sont les voix fournies par Josmar : ce sont aussi des voix à lui */
++  function human(l) { var id = 'fr/' + l.id, H = window.VOICE_HUMAN, V = window.VOICE_ASSETS; return !!((H && H[id]) || (V && /^data:audio\/wav/.test(V[id] || ''))); }
+   var rand = Math.random, G = null, hist = [], timers = [], idleT = null, seen = [], listeners = [];
+   try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') || []; } catch (e) { seen = []; }
+   function saveSet() { try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-60))); } catch (e) {} }
