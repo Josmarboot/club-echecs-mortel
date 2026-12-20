@@ -1,0 +1,12 @@
+--- a/js/audio/cast-lines.js
++++ b/js/audio/cast-lines.js
+@@ -122,7 +122,8 @@
+       ['S', 'Je peux attendre toute la nuit. Et toi ?', 'I can wait all night. Can you?'],
+       ['O', 'Tu réfléchis depuis longtemps. Soit tu vois quelque chose, soit tu cherches à ne rien voir.', 'You have been thinking for a long time. Either you see something, or you are trying not to.'],
+       ['O', 'Silence prolongé. Je note la durée.', 'Extended silence. I note the duration.'],
+-      ['N', 'Un joueur qui doute écoute le plateau. Écoute.', 'A player who doubts listens to the board. Listen.']
++      ['N', 'Un joueur qui doute écoute le plateau. Écoute.', 'A player who doubts listens to the board. Listen.'],
++      ['S', 'Tu croyais contrôler cette partie, mais chaque mouvement révèle tes faiblesses. Je suis dans l\'ombre, j\'observe, et je sais déjà comment cette histoire pourrait se terminer.', 'You thought you controlled this game, but every move reveals your weaknesses. I am in the shadows, I watch, and I already know how this story could end.']
+     ],
+     ignored_warning: [
+       ['O', 'Je t\'avais prévenu. Les avertissements sont gratuits. Les erreurs, non.', 'I warned you. Warnings are free. Mistakes are not.'],
