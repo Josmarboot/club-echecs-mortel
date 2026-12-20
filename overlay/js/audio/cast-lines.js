@@ -172,19 +172,11 @@
   /* enregistre toutes les répliques auprès du gestionnaire de voix (texte FR/EN ; url ajoutée plus tard si des fichiers audio existent) */
   var reg = {}; all.forEach(function (l) { reg[l.id] = { fr: { text: l.fr }, en: { text: l.en } }; });
   if (C.VoiceMgr) C.VoiceMgr.registerLines(reg);
-  /* Extension réelle des enregistrements présents dans assets/voix/fr : ce sont des .wav ; toute autre réplique reste en .ogg.
-     (Avant, useFiles supposait toujours .ogg : les .wav fournis n'étaient donc jamais trouvés et la synthèse vocale prenait le relais.) */
-  var FILE_EXT = { capture_queen_1: 'wav', check_you_3: 'wav', lose_1: 'wav', lose_queen_4: 'wav', resign_3: 'wav', welcome_1: 'wav', win_1: 'wav' };
   /* fichiers audio préenregistrés : Cast.useFiles('assets/voix/') ou Cast.useFiles('assets/voix/', ['capture_queen_1', ...]) pour n'en indiquer que certains */
   function useFiles(base, only) {
-    var upd = {}; (only || Object.keys(LINES)).forEach(function (id) { if (LINES[id]) upd[id] = { fr: { text: LINES[id].fr, url: base + 'fr/' + id + '.' + (FILE_EXT[id] || 'ogg') }, en: { text: LINES[id].en, url: base + 'en/' + id + '.ogg' } }; });
+    var upd = {}; (only || Object.keys(LINES)).forEach(function (id) { if (LINES[id]) upd[id] = { fr: { text: LINES[id].fr, url: base + 'fr/' + id + '.ogg' }, en: { text: LINES[id].en, url: base + 'en/' + id + '.ogg' } }; });
     if (C.VoiceMgr) C.VoiceMgr.registerLines(upd);
   }
-  /* branche d'office les enregistrements fournis (français seulement : il n'existe pas de dossier en/) ; si un fichier est introuvable, la synthèse vocale reprend */
-  (function () {
-    var upd = {}; Object.keys(FILE_EXT).forEach(function (id) { if (LINES[id]) upd[id] = { fr: { text: LINES[id].fr, url: 'assets/voix/fr/' + id + '.' + FILE_EXT[id] } }; });
-    if (C.VoiceMgr) C.VoiceMgr.registerLines(upd);
-  })();
   C.CastLines = {
     EVENTS: Object.keys(BY_EVENT), LINES: LINES, all: function () { return all.slice(); }, byEvent: function (ev) { return (BY_EVENT[ev] || []).slice(); },
     text: function (id, lang) { var l = LINES[id]; return l ? (l[lang] || l.fr) : null; }, useFiles: useFiles
