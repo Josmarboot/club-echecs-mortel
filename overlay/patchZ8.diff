@@ -1,0 +1,131 @@
+--- a/js/audio/atmos.js
++++ b/js/audio/atmos.js
+@@ -5,7 +5,7 @@
+   var C = window.Club = window.Club || {}, Music = C.Music, Sfx = C.Sfx, K = C.AtmosKit;
+   if (!Music || !Sfx || !K || !K.UNI) return;
+   var mk = K.mk, hz = K.hz, rnd = K.rnd, pick = K.pick, clamp = K.clamp, UNI = K.UNI, EVT = K.EVT, evName = K.evName, KEYS = Object.keys(UNI);
+-  var KEY = 'em-atmos-v1', XF = 2.2;
++  var KEY = 'em-atmos-v1', XF = 2.2, LOOK = 1.2, TICK = 150;
+   var cfg = { universe: 'cathedral', master: 0.9, sfx: 0.8, immersive: true };
+   try { var sv = JSON.parse(localStorage.getItem(KEY) || '{}'); if (sv.universe) cfg.universe = String(sv.universe); ['master', 'sfx'].forEach(function (k) { if (typeof sv[k] === 'number') cfg[k] = Math.max(0, Math.min(1, sv[k])); }); if (typeof sv.immersive === 'boolean') cfg.immersive = sv.immersive; } catch (e) {}
+   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+@@ -18,7 +18,7 @@
+   } catch (e) {}
+ 
+   /* ---------- le chef d'orchestre en direct ---------- */
+-  var A = { ctx: null, E: null, enabled: true, unlocked: false, wanted: null, cur: null, stages: [], ten: 0, moves: 0, consec: 0, musVol: 0.4, timer: null, lastEv: 0, pv: null, pvT: null, surprise: null, log: [], app: null, scene: null, mateT: null };
++  var A = { ctx: null, E: null, enabled: true, unlocked: false, wanted: null, cur: null, stages: [], ten: 0, moves: 0, consec: 0, musVol: 0.4, timer: null, lastEv: 0, pv: null, pvT: null, surprise: null, log: [], app: null, scene: null, mateT: null, lastS: 0, pulses: 0, lastCue: null, lastStart: null };
+   function uniKey() { var u = A.pv ? A.pv.key : cfg.universe; if (u === 'surprise') { if (!A.surprise) A.surprise = pick(KEYS); u = A.surprise; } return UNI[u] ? u : 'cathedral'; }
+   function kOf(scene, st) {
+     var x, imm = st.imm, ten = st.ten;
+@@ -45,33 +45,59 @@
+   function onState() { var c = A.ctx; if (c && c.state !== 'running' && !document.hidden && wantsSound()) rearm(); }
+   function rearm() { if (armed) return; armed = true; var h = function () { armed = false; ['touchend', 'pointerdown', 'keydown'].forEach(function (e) { document.removeEventListener(e, h, true); }); run(); }; ['touchend', 'pointerdown', 'keydown'].forEach(function (e) { document.addEventListener(e, h, true); }); }
+   function wantsSound() { return A.enabled && (A.stages.length > 0 || Date.now() - A.lastEv < 5000); }
++  /* quadrillage rythmique d'une couche : le prochain temps (ou la fraction 1/div de temps) à partir de t */
++  function grid(s, t, div) {
++    var bars = s && s.bars; if (!bars || !bars.length) return t;
++    var j = bars.length - 1; while (j > 0 && bars[j].t > t) j--;
++    var b = bars[j]; if (t <= b.t) return b.t;
++    var step = b.spb / (div || 1), r = b.t + Math.ceil((t - b.t) / step - 1e-6) * step, nb = bars[j + 1];
++    return nb && r > nb.t ? nb.t : r;
++  }
++  function liveStage() { return A.stages.filter(function (s) { return !s.fading; })[0]; }
+   function startStage(scene) {
+-    var c = A.ctx, E = A.E, now = c.currentTime, u = UNI[uniKey()], st = { u: u, key: u.id, scene: scene, bus: c.createGain(), nextT: now + 0.15, i: 0, fading: false };
+-    st.bus.gain.setValueAtTime(0.0001, now); st.bus.gain.linearRampToValueAtTime(1, now + XF); st.bus.connect(E.mus);
+-    A.stages.forEach(function (s) { if (!s.fading) fade(s, now); });
++    var c = A.ctx, E = A.E, now = c.currentTime, u = UNI[uniKey()], old = liveStage(), start = now + 0.15;
++    /* changement de scène : la nouvelle musique entre sur un temps de l'ancienne, jamais n'importe quand */
++    if (old && !A.pv && scene !== 'pv') { var g = grid(old, now + 0.35, 1); if (g - now < 2.6) start = Math.max(start, g); }
++    A.lastStart = { at: start, now: now, scene: scene, oldBars: old ? old.bars.slice() : null, aligned: start > now + 0.2 };
++    var st = { u: u, key: u.id, scene: scene, bus: c.createGain(), nextT: start, i: 0, fading: false, bars: [], beats: [] };
++    st.bus.gain.setValueAtTime(0.0001, start); st.bus.gain.linearRampToValueAtTime(1, start + XF); st.bus.connect(E.mus);
++    A.stages.forEach(function (s) { if (!s.fading) fade(s, start); });
+     A.stages.push(st); A.cur = scene; sched();
+-    if (!A.timer) A.timer = setInterval(sched, 400);
++    if (!A.timer) A.timer = setInterval(sched, TICK);
++  }
++  function fade(s, at) { s.fading = true; try { s.bus.gain.cancelScheduledValues(at); s.bus.gain.setTargetAtTime(0.0001, at, 0.7); } catch (e) {} s.dead = at + 3.2; }
++  /* battement de cœur sur le temps : suit la tension de la partie, au plus un temps de retard */
++  function pulse(s, now) {
++    var q = s.beats; if (s.scene !== 'duel' && s.scene !== 'pv') { q.length = 0; return; }
++    while (q.length && q[0].t < now + 0.45) {
++      var b = q.shift(); if (b.t < now - 0.05) continue;
++      var k = kOf(s.scene, live()); if (k.ten < 0.2) continue;
++      var g = (0.03 + 0.11 * k.ten) * (b.j === 0 ? 1 : 0.7); A.E.out = s.bus;
++      A.E.thump(b.t, g, 78, 38, 0.45); A.pulses++;
++      if (k.ten > 0.6 && b.j % 2 === 0) A.E.thump(b.t + b.spb * 0.5, g * 0.6, 70, 36, 0.35);
++    }
+   }
+-  function fade(s, now) { s.fading = true; try { s.bus.gain.cancelScheduledValues(now); s.bus.gain.setTargetAtTime(0.0001, now, 0.7); } catch (e) {} s.dead = now + 4; }
+   function sched() {
+     var c = A.ctx; if (!c) return; var now = c.currentTime;
+     A.stages.forEach(function (s) {
+       if (s.fading) return; var guard = 0;
+-      while (s.nextT < now + 1.7 && guard++ < 6) { var k = kOf(s.scene, live()), spb = spbOf(s.u, s.scene, k); A.E.out = s.bus; try { s.u.bar(A.E, s.nextT, s.i++, spb, k); } catch (e) {} s.nextT += 4 * spb; }
++      while (s.nextT < now + LOOK && guard++ < 6) { var k = kOf(s.scene, live()), spb = spbOf(s.u, s.scene, k); A.E.out = s.bus; try { s.u.bar(A.E, s.nextT, s.i++, spb, k); } catch (e) {} s.bars.push({ t: s.nextT, spb: spb }); if (s.bars.length > 8) s.bars.shift(); for (var j = 0; j < 4; j++) s.beats.push({ t: s.nextT + j * spb, spb: spb, j: j }); s.nextT += 4 * spb; }
++      pulse(s, now);
+     });
+     A.stages = A.stages.filter(function (s) { if (s.fading && now > s.dead) { try { s.bus.disconnect(); } catch (e) {} return false; } return true; });
+-    A.ten = Math.max(0, A.ten - 0.004);
++    var dt = A.lastS ? Math.min(2, (Date.now() - A.lastS) / 1000) : 0.15; A.lastS = Date.now(); A.ten = Math.max(0, A.ten - 0.01 * dt);
+     if (!A.stages.length && !A.cur && Date.now() - A.lastEv > 5000) { clearInterval(A.timer); A.timer = null; if (c.state === 'running' && !A.pv) { try { c.suspend(); } catch (e) {} } }
+   }
+   function halt() { var c = A.ctx; clearTimeout(A.mateT); if (c) A.stages.forEach(function (s) { if (!s.fading) fade(s, c.currentTime); }); A.cur = null; }
+-  function setScene(name) {
++  function setScene(name, fresh) {
+     A.wanted = name;
+     if (!name) { halt(); return; }
+     if (!A.enabled || !A.unlocked) return;
+     var c = ensure(); if (!c) return; run();
+-    if (name === 'duel' && A.scene !== 'duel') { A.moves = 0; A.ten = 0; A.consec = 0; A.surprise = null; }
++    if (fresh && name !== 'fin') clearTimeout(A.mateT);
++    if (name === 'duel' && (fresh || A.scene !== 'duel')) { A.moves = 0; A.ten = 0; A.consec = 0; A.surprise = null; }
+     A.scene = name;
+-    var live1 = A.stages.filter(function (s) { return !s.fading; })[0];
++    var live1 = liveStage();
+     if (live1 && live1.scene === name && live1.key === uniKey() && !A.pv) return;
+     startStage(A.pv ? 'pv' : name);
+   }
+@@ -84,8 +110,11 @@
+   function cue(name, opt) {
+     var c = ensure(); if (!c || !A.unlocked) return false; run(); A.lastEv = Date.now();
+     var f = EVT[name]; if (!f) return false;
+-    if (!A.timer) A.timer = setInterval(sched, 400);
+-    A.E.out = A.E.evb; try { f(A.E, c.currentTime + 0.02, kOf(A.cur || 'duel', live()), UNI[uniKey()]); } catch (e) { return false; }
++    if (!A.timer) A.timer = setInterval(sched, TICK);
++    var t0 = c.currentTime + 0.03, t = grid(liveStage(), t0, { capture: 4, check: 2 }[name] || 1);
++    if (t - t0 > 0.9) t = t0; /* tombe sur le temps de la musique, sans jamais se faire attendre */
++    A.lastCue = { name: name, at: t, now: t0, bars: (liveStage() || { bars: [] }).bars.slice() };
++    A.E.out = A.E.evb; try { f(A.E, t, kOf(A.cur || 'duel', live()), UNI[uniKey()]); } catch (e) { return false; }
+     return true;
+   }
+   function handle(name, silent) {
+@@ -94,7 +123,7 @@
+     if (n === 'move') { A.moves++; A.consec = 0; A.ten = Math.max(0, A.ten - 0.03); } else if (n === 'capture') { A.moves++; A.ten = Math.min(1, A.ten + 0.12); } else if (n === 'check') { A.moves++; A.consec++; A.ten = Math.min(1, A.ten + 0.28 + 0.12 * (A.consec - 1)); }
+     if (silent || n === 'move' || !Sfx.isEnabled()) return;
+     cue(n);
+-    if (n === 'mate' || n === 'win' || n === 'lose' || n === 'draw') { clearTimeout(A.mateT); A.mateT = setTimeout(function () { if (A.enabled && A.wanted) { A.scene = 'fin'; startStage('fin'); } }, n === 'mate' ? 6500 : 2500); }
++    if (n === 'mate' || n === 'win' || n === 'lose' || n === 'draw') { clearTimeout(A.mateT); A.mateT = setTimeout(function () { if (A.enabled && A.wanted === 'duel' && A.scene === 'duel' && !A.pv) { A.scene = 'fin'; startStage('fin'); } }, n === 'mate' ? 6500 : 2500); }
+   }
+   /* on écoute Sfx.play sans rien changer au jeu : chaque son joué devient un événement pour l'ambiance */
+   var sfxPlay = Sfx.play;
+@@ -103,7 +132,7 @@
+   /* ---------- Club.Music : même API qu'avant, moteur remplacé ---------- */
+   Object.assign(Music, {
+     unlock: unlock,
+-    play: function (n) { setScene(n === 'etude' || n === 'menu' || n === 'duel' || n === 'fin' ? n : 'duel'); },
++    play: function (n) { setScene(n === 'etude' || n === 'menu' || n === 'duel' || n === 'fin' ? n : 'duel', true); },
+     stop: function () { A.wanted = null; halt(); },
+     setEnabled: function (b) { b = !!b; if (b === A.enabled) return; A.enabled = b; if (!b) halt(); else if (A.wanted) setScene(A.wanted); },
+     setVolume: function (v) { A.musVol = clamp(+v || 0, 0, 1); applyGains(); },
+@@ -149,7 +178,7 @@
+     },
+     testEvent: function (n) { A.unlocked = true; ensure(); run(); return cue(n); },
+     stop: function () { clearTimeout(A.pvT); A.pv = null; A.wanted = null; halt(); },
+-    state: function () { var s = Music.state(); s.tension = A.ten; s.moves = A.moves; s.stages = A.stages.length; s.log = A.log.slice(-10); s.scene = A.cur; return s; },
++    state: function () { var s = Music.state(); s.tension = A.ten; s.moves = A.moves; s.stages = A.stages.length; s.log = A.log.slice(-10); s.scene = A.cur; s.pulses = A.pulses; s.lastCue = A.lastCue; s.lastStart = A.lastStart; s.time = A.ctx ? A.ctx.currentTime : 0; return s; },
+     levels: function () { if (!A.E) return { rms: 0, peak: 0 }; var d = new Float32Array(1024), i, s = 0, p = 0; A.E.an.getFloatTimeDomainData(d); for (i = 0; i < d.length; i++) { s += d[i] * d[i]; if (Math.abs(d[i]) > p) p = Math.abs(d[i]); } return { rms: Math.sqrt(s / d.length), peak: p }; },
+     render: render, EVENTS: Object.keys(EVT),
+     bindApp: function (h) { A.app = h; },
