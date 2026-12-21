@@ -1,0 +1,36 @@
+--- a/js/ui/app.js
++++ b/js/ui/app.js
+@@ -63,7 +63,7 @@
+   /* ---------- écrans ---------- */
+   function show(html, plain) {
+     root.innerHTML = html;
+-    document.body.classList.toggle('calm', !!plain); document.body.classList.remove('game', 'float'); var gbx = document.getElementById('gbar'); if (gbx && gbx.parentNode) gbx.parentNode.removeChild(gbx);
++    document.body.classList.toggle('calm', !!plain); document.body.classList.remove('game', 'float', 'home'); var gbx = document.getElementById('gbar'); if (gbx && gbx.parentNode) gbx.parentNode.removeChild(gbx);
+     var stg = document.getElementById('stage'); if (stg) stg.hidden = true;
+     root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter');
+     window.scrollTo(0, 0);
+@@ -90,16 +90,16 @@
+     function pill(id, ico, t, sub, cls) { return '<button class="pill ' + (cls || '') + '" id="' + id + '"><span class="pi">' + ico + '</span><span class="pt"><b>' + t + '</b><small>' + sub + '</small></span><span class="pc2">' + IC.chev + '</span></button>'; }
+     show('<div class="topbar stag s1"><div class="pbadge">' + IC.crown + '<div class="pbt"><b>JOSMAR</b><small>' + esc(r.n) + ' · ' + xp + ' XP · série ' + P.load().streak.count + ' j</small><div class="bar"><i style="width:0" data-w="' + pct + '"></i></div></div></div>' +
+       '<button class="rnd tap" id="bSnd" aria-label="Sons">' + (settings.sound ? IC.vol : IC.mute) + '</button></div>' +
+-      (art ? '<img class="art stag s2" alt="Club de l\'Échec Mortel" src="' + art + '">' :
+-        '<div class="hero stag s2"><div class="crest">' + (crest ? '<img alt="" src="' + crest + '">' : IC.king.replace('<svg', '<svg style="color:#d9b45a"')) + '</div>' +
+-        '<div class="kicker">Josmar</div><h1 class="logo">Club de l\'Échec<em>Mortel</em></h1><div class="rule"><i></i><b></b><i></i></div></div>') +
+-      '<div class="menu stag s3">' +
++      '<div class="homewrap"><div class="homehead stag s2">' + (art ? '' : '<div class="crest">' + (crest ? '<img alt="" src="' + crest + '">' : IC.king.replace('<svg', '<svg style="color:#b19259"')) + '</div>') +
++        '<div class="kicker">Josmar</div><h1 class="logo">Club de l\'Échec<em>Mortel</em></h1><div class="rule"><i></i><b></b><i></i></div></div>' +
++      '<div class="menu2 stag s3">' +
+       pill('bPlay', IC.play, 'Jouer', 'Contre le robot ou à deux', 'main') +
+-      pill('bCourse', IC.crown, 'Ma première victoire', 'Pas à pas, de zéro jusqu\'au mat') +
+-      pill('bLearn', IC.book, 'Apprendre', 'Les tactiques mortelles') +
+-      pill('bBadge', IC.cup, 'Badges', 'Tes exploits') +
+-      pill('bSet', IC.gear, 'Paramètres', 'Voix, musique, plateau') + '</div>' +
++      '<div class="pgrid">' + pill('bCourse', IC.crown, 'Ma première victoire', 'Pas à pas, de zéro jusqu\'au mat', 'cp') +
++      pill('bLearn', IC.book, 'Apprendre', 'Les tactiques mortelles', 'cp') +
++      pill('bBadge', IC.cup, 'Badges', 'Tes exploits', 'cp') +
++      pill('bSet', IC.gear, 'Paramètres', 'Voix, musique, plateau', 'cp') + '</div></div></div>' +
+       '<div class="footbar stag s4"><span>' + AV[settings.persona] + ' Coach : ' + PNAME[settings.persona] + '</span><i></i><span>★ Version 1.0</span></div>');
++    if (art) { document.body.style.setProperty('--homebg', 'url(' + art + ')'); document.body.classList.add('home'); }
+     setTimeout(function () { var f = $('.pbadge .bar>i'); if (f) f.style.width = f.dataset.w + '%'; }, 350);
+     $('#bSnd').onclick = function () { settings.sound = !settings.sound; applyAudio(); saveSet(); this.innerHTML = settings.sound ? IC.vol : IC.mute; if (settings.sound) { unlockAudio(); C.Sfx.play('clic'); } };
+     $('#bCourse').onclick = function () { unlockAudio(); C.Sfx.play('clic'); courseHome(); };
