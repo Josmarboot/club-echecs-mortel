@@ -1,0 +1,18 @@
+--- a/js/audio/atmos.js
++++ b/js/audio/atmos.js
+@@ -15,6 +15,15 @@
+     Sfx.define('pose', function () { var K = Sfx.kit, f = 1800 + Math.random() * 500 - 250; K.noise(0, 0.05, 0.3, f, 2.5); K.tone(210 + Math.random() * 30, 0, 0.1, 'sine', 0.3, 120); K.noise(0.004, 0.14, 0.07, 700, 0.8); });
+     Sfx.define('prise', function () { var K = Sfx.kit; K.tone(110, 0, 0.35, 'sine', 0.5, 34); K.noise(0, 0.22, 0.3, 500, 0.7); K.tone(80, 0, 0.4, 'triangle', 0.2, 40); K.noise(0.02, 0.08, 0.2, 2200, 1); });
+     Sfx.define('echec', function () { var K = Sfx.kit; K.tone(466, 0, 0.8, 'sawtooth', 0.07, 440); K.tone(659, 0, 0.8, 'sawtooth', 0.07, 620); K.tone(880, 0.05, 0.6, 'square', 0.03, 300); });
++    /* sons d'interface gothiques : tapotement de pierre, cloches graves et douces (rien de brillant ni de « jeu vidéo ») */
++    var bell = function (K, f, t, d, g) { K.tone(f, t, d, 'sine', g); K.tone(f * 2.76, t, d * 0.45, 'sine', g * 0.18); K.tone(f * 0.5, t, d * 0.8, 'sine', g * 0.35); };
++    Sfx.define('clic', function () { var K = Sfx.kit; K.noise(0, 0.035, 0.1, 1100, 1.6); K.tone(250, 0, 0.07, 'sine', 0.12, 170); });
++    Sfx.define('ok', function () { var K = Sfx.kit; bell(K, 392, 0, 0.9, 0.12); });
++    Sfx.define('rate', function () { var K = Sfx.kit; K.tone(196, 0, 0.5, 'triangle', 0.13, 160); });
++    Sfx.define('promotion', function () { var K = Sfx.kit; bell(K, 330, 0, 0.9, 0.11); bell(K, 494, 0.16, 1.1, 0.11); });
++    Sfx.define('victoire', function () { var K = Sfx.kit; K.tone(73.4, 0, 2.4, 'sine', 0.16); bell(K, 293.7, 0, 1.6, 0.13); bell(K, 440, 0.25, 1.6, 0.12); bell(K, 587.3, 0.5, 2, 0.11); });
++    Sfx.define('defaite', function () { var K = Sfx.kit; K.tone(55, 0, 2.8, 'sine', 0.2, 48); bell(K, 329.6, 0, 1.4, 0.11); bell(K, 261.6, 0.4, 1.4, 0.11); bell(K, 196, 0.8, 2.2, 0.12); });
++    Sfx.define('nulle', function () { var K = Sfx.kit; bell(K, 293.7, 0, 1.2, 0.1); bell(K, 293.7, 0.5, 1.4, 0.08); });
+   } catch (e) {}
+ 
+   /* ---------- le chef d'orchestre en direct ---------- */
