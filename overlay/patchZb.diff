@@ -1,0 +1,64 @@
+--- a/css/ui.css
++++ b/css/ui.css
+@@ -266,3 +266,61 @@
+ .sect{color:#a89cb9}.sect::after{background:linear-gradient(90deg,var(--bz),transparent)}
+ .grp{border:1px solid var(--line);background:linear-gradient(180deg,rgba(23,18,31,.92),rgba(14,10,20,.94));box-shadow:0 6px 18px rgba(0,0,0,.4)}
+ .sw{border-bottom-color:rgba(255,255,255,.05)}
++.swt b{color:#e6dfec}
++.trk{background:#1b1424;border-color:#3a2f48;box-shadow:inset 0 2px 4px #000}
++.knb{background:radial-gradient(circle at 35% 30%,#b9b0c6,#756a86)}
++.sw input:checked~.trk{background:#3a2a24;border-color:var(--acc);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
++.sw input:checked~.trk .knb{background:radial-gradient(circle at 35% 30%,#e3cfa0,#a78a55)}
++.seg .sg,.lv,.fld{border:1px solid var(--line);background:linear-gradient(180deg,#1a1422,#120d19)}
++.seg .sg.on,.lv.on{border-color:rgba(177,146,89,.65);background:linear-gradient(180deg,#2a1c22,#1a1117);box-shadow:inset 0 0 0 1px rgba(177,146,89,.12)}
++.seg .sg.on b{color:#ecdcb8}
++.sgi svg{filter:none}
++.lvn{border-color:var(--bz);background:#1a1219;color:var(--acc)}
++.lv.on .lvn{color:#1a1117;background:var(--acc)}
++.lvt b{color:#e8dfcf}.lvt small{color:var(--mut)}
++.dm{border-color:var(--bz)}
++.dm.on,.dm.on.x1,.dm.on.x2{background:var(--acc);border-color:var(--acc);box-shadow:none}
++.fld .fv{color:#e8dfcf}.fld .fc{color:var(--acc)}
++.ghostb{border:1px solid var(--bz);background:#1a1117;color:#e2d3b4}
++.cta2{background:linear-gradient(180deg,#3a2528,#241519);color:#f0e2c4;border:1px solid rgba(177,146,89,.65);box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)}
++.cta2::after{display:none}.cta2 svg{color:var(--acc)}
++.sheetw.open .sbk{background:rgba(4,2,8,.72)}
++.spn{border-color:var(--bz);background:linear-gradient(180deg,#1a1422,#0f0b16 70%)}
++.sgrip{background:var(--bz)}.spn h3{color:#e8dcc4}
++.sopt{border-color:var(--line);background:rgba(255,255,255,.03)}
++.sopt.on{border-color:rgba(177,146,89,.65);background:rgba(177,146,89,.09);box-shadow:none}
++.stx b{color:#e8dfcf}.stx small{color:var(--mut)}
++.av2{border-color:var(--bz);background:radial-gradient(circle,#2a1a20,#120d18)}
++.rad{border-color:var(--bz)}.sopt.on .rad::after{background:var(--acc)}
++/* partie */
++.gtop .ttl{color:#e8dfcf}
++.gtop .ib{color:#d8cdb6}
++.gcoach .av3{background:radial-gradient(circle at 50% 40%,#2a2036,#110c18);border:1.5px solid var(--bz);box-shadow:none}
++.gcoach .bub{background:rgba(232,224,212,.95);color:#1a1420;box-shadow:0 4px 12px rgba(0,0,0,.55)}
++.gcoach .bub::before{border-right-color:rgba(232,224,212,.95)}
++.gname{color:#e6dfec}.gname.act i{background:var(--acc);box-shadow:0 0 6px rgba(177,146,89,.7)}
++.gbar button{color:#cfc5db}.gbar svg{color:var(--acc)}
++.gbar{background:linear-gradient(0deg,rgba(6,3,10,.94),rgba(6,3,10,.6) 70%,rgba(6,3,10,0))}
++#mateTitle{background:radial-gradient(circle,rgba(110,26,40,.5),rgba(0,0,0,.92))}
++#mateTitle b{color:#eadccf;text-shadow:0 0 14px rgba(110,26,40,.9)}
++#mateTitle small{color:#cdb9ae}
++.sw-prev{border-color:var(--bz)}
++@media (min-width:900px){.homewrap{max-width:520px;margin:0 auto}}
++body #atmUI{background:linear-gradient(#120d19,#08050d);color:#e6dfec}
++body #atmUI small{color:var(--mut)}
++body #atmUI .ab{border:1px solid var(--bz);background:#17121f;color:#d8c9a8}
++body #atmUI .ag{background:rgba(23,18,31,.92);border:1px solid var(--line)}
++body #atmUI .ar{border-bottom-color:rgba(255,255,255,.06)}
++body #atmUI input[type=range]{accent-color:#a8895a}
++body #atmUI .sect{color:#a89cb9}
++body #atmUI .uc{border-color:var(--line);background:rgba(23,18,31,.7)}
++body #atmUI .uc.on{border-color:rgba(177,146,89,.65);background:rgba(177,146,89,.08)}
++body #atmUI .pl{border:1px solid var(--bz);background:#17121f;color:#d8c9a8}
++body #atmUI .tb button{border-color:var(--line);background:#17121f;color:#e6dfec}
++body #atmUI .sw2 i{background:#2a2236}
++body #atmUI .sw2 input:checked+i{background:#4a3a2a}
++.homewrap{min-height:calc(100svh - 150px)}
++.pill.main{padding:11px 14px}.pill.main .pt b{font-size:19px}
++.pill.cp{min-height:46px;padding:7px 10px}
++.pill.cp .pt b{font-size:14px}
++.footbar{margin:8px 0 0;padding:7px 12px}
